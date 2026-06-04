@@ -4,10 +4,9 @@ import { usersApi, type CoachInfo, type PlayerInfo } from '../../api/users';
 import { schedulesApi, type ScheduleItem, type PreviewResponse } from '../../api/schedules';
 import { PageHeader, PageContent } from '../../components/layout';
 import { Card, Modal, Button, Avatar, EmptyState, getInitials } from '../../components/ui';
+import { useI18n } from '../../contexts/I18nContext';
 
 type ModalType = 'create' | 'edit' | 'staff' | 'players' | 'schedule' | null;
-
-const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
 const currentYear = new Date().getFullYear();
 const minYearOfBirth = currentYear - 25;
@@ -77,6 +76,7 @@ function getPositionColor(position: string): string {
 }
 
 export function GroupManagementPage() {
+  const { t } = useI18n();
   const [groups, setGroups] = useState<GroupInfo[]>([]);
   const [coaches, setCoaches] = useState<CoachInfo[]>([]);
   const [allPlayers, setAllPlayers] = useState<PlayerInfo[]>([]);
@@ -116,6 +116,16 @@ export function GroupManagementPage() {
   const [applyResult, setApplyResult] = useState<{ deleted: number; created: number } | null>(null);
   const [applying, setApplying] = useState(false);
 
+  const dayNames = [
+    t('common.weekdays.sunday'),
+    t('common.weekdays.monday'),
+    t('common.weekdays.tuesday'),
+    t('common.weekdays.wednesday'),
+    t('common.weekdays.thursday'),
+    t('common.weekdays.friday'),
+    t('common.weekdays.saturday'),
+  ];
+
   const loadData = async () => {
     setIsLoading(true);
     setError('');
@@ -129,7 +139,7 @@ export function GroupManagementPage() {
       setCoaches(coachesData);
       setAllPlayers(playersData);
     } catch {
-      setError('Failed to load data');
+      setError(t('groupManagement.errors.loadFailed'));
     } finally {
       setIsLoading(false);
     }
@@ -241,7 +251,7 @@ export function GroupManagementPage() {
       const schedule = await schedulesApi.getSchedule(group.id);
       setScheduleItems(schedule);
     } catch {
-      setError('Failed to load schedule');
+      setError(t('groupManagement.errors.loadScheduleFailed'));
       setScheduleItems([]);
     } finally {
       setScheduleLoading(false);
@@ -275,24 +285,24 @@ export function GroupManagementPage() {
     setError('');
 
     if (scheduleItems.length === 0) {
-      setError('At least one schedule day is required');
+      setError(t('myGroups.errors.scheduleRequired'));
       return;
     }
 
     for (const item of scheduleItems) {
       if (!item.location.trim()) {
-        setError('Location is required for all schedule items');
+        setError(t('myGroups.errors.locationRequired'));
         return;
       }
     }
 
     if (!applyDates.fromDate || !applyDates.toDate) {
-      setError('Please select date range');
+      setError(t('myGroups.errors.selectDateRange'));
       return;
     }
 
     if (applyDates.toDate < applyDates.fromDate) {
-      setError('End date must be after start date');
+      setError(t('myGroups.errors.endAfterStart'));
       return;
     }
 
@@ -325,7 +335,7 @@ export function GroupManagementPage() {
       setPreview(null);
     } catch (err) {
       console.error('Failed to apply schedule:', err);
-      setError('Failed to apply schedule');
+      setError(t('myGroups.errors.applyFailed'));
     } finally {
       setApplying(false);
     }
@@ -342,11 +352,11 @@ export function GroupManagementPage() {
 
   const handleCreateGroup = async () => {
     if (!formData.name.trim()) {
-      setError('Group name is required');
+      setError(t('groupManagement.errors.nameRequired'));
       return;
     }
     if (formData.yearOfBirth < minYearOfBirth || formData.yearOfBirth > maxYearOfBirth) {
-      setError(`Year of birth must be between ${minYearOfBirth} and ${maxYearOfBirth}`);
+      setError(t('groupManagement.errors.yearRange', { min: minYearOfBirth, max: maxYearOfBirth }));
       return;
     }
     try {
@@ -357,17 +367,17 @@ export function GroupManagementPage() {
       setGroups((prev) => [...prev, newGroup]);
       closeModal();
     } catch {
-      setError('Failed to create group');
+      setError(t('groupManagement.errors.createFailed'));
     }
   };
 
   const handleUpdateGroup = async () => {
     if (!selectedGroup || !formData.name.trim()) {
-      setError('Group name is required');
+      setError(t('groupManagement.errors.nameRequired'));
       return;
     }
     if (formData.yearOfBirth < minYearOfBirth || formData.yearOfBirth > maxYearOfBirth) {
-      setError(`Year of birth must be between ${minYearOfBirth} and ${maxYearOfBirth}`);
+      setError(t('groupManagement.errors.yearRange', { min: minYearOfBirth, max: maxYearOfBirth }));
       return;
     }
     try {
@@ -378,7 +388,7 @@ export function GroupManagementPage() {
       setGroups((prev) => prev.map((g) => (g.id === updated.id ? updated : g)));
       closeModal();
     } catch {
-      setError('Failed to update group');
+      setError(t('groupManagement.errors.updateFailed'));
     }
   };
 
@@ -392,7 +402,7 @@ export function GroupManagementPage() {
       setGroups((prev) => prev.map((g) => (g.id === updated.id ? updated : g)));
       closeModal();
     } catch {
-      setError('Failed to update staff');
+      setError(t('groupManagement.errors.updateStaffFailed'));
     }
   };
 
@@ -418,7 +428,7 @@ export function GroupManagementPage() {
 
       closeModal();
     } catch {
-      setError('Failed to update players');
+      setError(t('groupManagement.errors.updatePlayersFailed'));
     }
   };
 
@@ -429,7 +439,7 @@ export function GroupManagementPage() {
       setGroups((prev) => prev.filter((g) => g.id !== deleteConfirm.groupId));
       setDeleteConfirm(null);
     } catch {
-      setError('Failed to delete group');
+      setError(t('groupManagement.errors.deleteFailed'));
       setDeleteConfirm(null);
     }
   };
@@ -464,14 +474,14 @@ export function GroupManagementPage() {
   return (
     <>
       <PageHeader
-        title="Training Groups"
-        subtitle="Manage teams and players"
+        title={t('groupManagement.title')}
+        subtitle={t('groupManagement.subtitle')}
         actions={
           <div className="flex items-center gap-3">
             <div className="relative">
               <input
                 type="text"
-                placeholder="Search group..."
+                placeholder={t('groupManagement.searchPlaceholder')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-64 pl-10 pr-4 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 text-gray-900 dark:text-white"
@@ -480,7 +490,7 @@ export function GroupManagementPage() {
                 <SearchIcon />
               </div>
             </div>
-            <Button onClick={openCreateModal}>Create Group</Button>
+            <Button onClick={openCreateModal}>{t('groupManagement.actions.createGroup')}</Button>
           </div>
         }
       />
@@ -499,15 +509,19 @@ export function GroupManagementPage() {
         ) : filteredGroups.length === 0 ? (
           <Card>
             <EmptyState
-              title={groups.length === 0 ? 'No groups created' : 'No groups found'}
+              title={
+                groups.length === 0
+                  ? t('groupManagement.empty.noneTitle')
+                  : t('groupManagement.empty.noResultsTitle')
+              }
               description={
                 groups.length === 0
-                  ? 'Create your first group to organize your players.'
-                  : 'No groups match your search.'
+                  ? t('groupManagement.empty.noneDescription')
+                  : t('groupManagement.empty.noResultsDescription')
               }
               action={
                 groups.length === 0 ? (
-                  <Button onClick={openCreateModal}>Create Group</Button>
+                  <Button onClick={openCreateModal}>{t('groupManagement.actions.createGroup')}</Button>
                 ) : undefined
               }
             />
@@ -543,14 +557,16 @@ export function GroupManagementPage() {
                             <CoachIcon />
                             {group.headCoach
                               ? `${group.headCoach.firstName} ${group.headCoach.lastName}`
-                              : 'No coach assigned'}
+                              : t('groupManagement.noCoachAssigned')}
                           </p>
                         </div>
                       </div>
                       <div className="flex items-center gap-6">
                         <div className="text-center px-4">
                           <p className="text-2xl font-bold text-green-600 dark:text-green-400">{group.players.length}</p>
-                          <p className="text-xs text-gray-400 dark:text-gray-500">players</p>
+                          <p className="text-xs text-gray-400 dark:text-gray-500">
+                            {t('groupManagement.playersLabel')}
+                          </p>
                         </div>
                         <div className="px-4 py-2 bg-blue-50 dark:bg-blue-900/30 rounded-xl">
                           <span className="text-sm font-bold text-blue-600 dark:text-blue-400">
@@ -575,7 +591,9 @@ export function GroupManagementPage() {
                     <div className="border-t border-gray-100 dark:border-gray-800 px-6 pb-6 pt-4">
                       {/* Action Buttons */}
                       <div className="flex items-center justify-between mb-4">
-                        <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300">Team Roster</h4>
+                        <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+                          {t('groupManagement.teamRoster')}
+                        </h4>
                         <div className="flex items-center gap-2">
                           <button
                             onClick={() => openPlayersModal(group)}
@@ -584,31 +602,31 @@ export function GroupManagementPage() {
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
                             </svg>
-                            Manage Players
+                            {t('groupManagement.actions.managePlayers')}
                           </button>
                           <button
                             onClick={() => openStaffModal(group)}
                             className="text-sm text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 font-medium"
                           >
-                            Staff
+                            {t('groupManagement.actions.staff')}
                           </button>
                           <button
                             onClick={() => openScheduleModal(group)}
                             className="text-sm text-purple-600 dark:text-purple-400 hover:text-purple-700 dark:hover:text-purple-300 font-medium"
                           >
-                            Schedule
+                            {t('groupManagement.actions.schedule')}
                           </button>
                           <button
                             onClick={() => openEditModal(group)}
                             className="text-sm text-gray-600 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300 font-medium"
                           >
-                            Edit
+                            {t('common.edit')}
                           </button>
                           <button
                             onClick={() => setDeleteConfirm({ groupId: group.id, groupName: group.name })}
                             className="text-sm text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 font-medium"
                           >
-                            Delete
+                            {t('common.delete')}
                           </button>
                         </div>
                       </div>
@@ -616,7 +634,7 @@ export function GroupManagementPage() {
                       {/* Players Grid */}
                       {group.players.length === 0 ? (
                         <p className="text-gray-500 dark:text-gray-400 text-sm text-center py-4">
-                          No players in this group yet.
+                          {t('groupManagement.noPlayers')}
                         </p>
                       ) : (
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -656,24 +674,27 @@ export function GroupManagementPage() {
       <Modal
         isOpen={modalType === 'create' || modalType === 'edit'}
         onClose={closeModal}
-        title={modalType === 'create' ? 'Create New Group' : 'Edit Group'}
+        title={modalType === 'create' ? t('groupManagement.modals.createTitle') : t('groupManagement.modals.editTitle')}
       >
         <div className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              Group Name *
+              {t('groupManagement.form.groupName')}
             </label>
             <input
               type="text"
               value={formData.name}
               onChange={(e) => setFormData((prev) => ({ ...prev, name: e.target.value }))}
               className="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
-              placeholder="e.g., Young Lions"
+              placeholder={t('groupManagement.form.groupNamePlaceholder')}
             />
           </div>
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              Year of Birth * <span className="text-gray-400 dark:text-gray-500 font-normal">({minYearOfBirth}-{maxYearOfBirth})</span>
+              {t('groupManagement.form.yearOfBirth')}{' '}
+              <span className="text-gray-400 dark:text-gray-500 font-normal">
+                ({minYearOfBirth}-{maxYearOfBirth})
+              </span>
             </label>
             <input
               type="number"
@@ -693,13 +714,13 @@ export function GroupManagementPage() {
 
           <div className="flex items-center gap-3 pt-4">
             <Button variant="secondary" onClick={closeModal} className="flex-1">
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button
               onClick={modalType === 'create' ? handleCreateGroup : handleUpdateGroup}
               className="flex-1"
             >
-              {modalType === 'create' ? 'Create' : 'Save'}
+              {modalType === 'create' ? t('common.create') : t('common.save')}
             </Button>
           </div>
         </div>
@@ -709,20 +730,20 @@ export function GroupManagementPage() {
       <Modal
         isOpen={modalType === 'staff'}
         onClose={closeModal}
-        title={`Manage Coaches - ${selectedGroup?.name || ''}`}
+        title={t('groupManagement.modals.staffTitle', { name: selectedGroup?.name || '' })}
         size="lg"
       >
         <div className="space-y-6">
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              Head Coach
+              {t('groupManagement.staff.headCoach')}
             </label>
             <select
               value={staffData.headCoachId || ''}
               onChange={(e) => setStaffData((prev) => ({ ...prev, headCoachId: e.target.value || null }))}
               className="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
             >
-              <option value="">-- Not assigned --</option>
+              <option value="">{t('groupManagement.staff.notAssigned')}</option>
               {coaches.map((coach) => (
                 <option key={coach.id} value={coach.id}>
                   {coach.firstName} {coach.lastName} ({coach.licenseLevel})
@@ -733,7 +754,7 @@ export function GroupManagementPage() {
 
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              Assistant Coaches
+              {t('groupManagement.staff.assistants')}
             </label>
             <div className="space-y-2 max-h-48 overflow-y-auto border border-gray-200 dark:border-gray-700 rounded-xl p-2">
               {coaches.filter((c) => c.id !== staffData.headCoachId).map((coach) => (
@@ -754,7 +775,7 @@ export function GroupManagementPage() {
                 </label>
               ))}
               {coaches.filter((c) => c.id !== staffData.headCoachId).length === 0 && (
-                <p className="text-gray-500 dark:text-gray-400 text-sm p-2">No coaches available</p>
+                <p className="text-gray-500 dark:text-gray-400 text-sm p-2">{t('groupManagement.staff.noCoaches')}</p>
               )}
             </div>
           </div>
@@ -767,10 +788,10 @@ export function GroupManagementPage() {
 
           <div className="flex items-center gap-3">
             <Button variant="secondary" onClick={closeModal} className="flex-1">
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button onClick={handleUpdateStaff} className="flex-1">
-              Save
+              {t('common.save')}
             </Button>
           </div>
         </div>
@@ -780,14 +801,14 @@ export function GroupManagementPage() {
       <Modal
         isOpen={modalType === 'players'}
         onClose={closeModal}
-        title={`Manage Players - ${selectedGroup?.name || ''}`}
+        title={t('groupManagement.modals.playersTitle', { name: selectedGroup?.name || '' })}
         size="lg"
       >
         <div>
           <div className="relative mb-4">
             <input
               type="text"
-              placeholder="Search players..."
+              placeholder={t('groupManagement.players.searchPlaceholder')}
               value={playerSearchQuery}
               onChange={(e) => setPlayerSearchQuery(e.target.value)}
               className="w-full pl-10 pr-4 py-2.5 border border-gray-200 dark:border-gray-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
@@ -798,12 +819,14 @@ export function GroupManagementPage() {
           </div>
 
           <div className="text-sm text-gray-500 dark:text-gray-400 mb-2">
-            {selectedPlayerIds.length} players selected
+            {t('groupManagement.players.selectedCount', { count: selectedPlayerIds.length })}
           </div>
 
           <div className="max-h-64 overflow-y-auto border border-gray-200 dark:border-gray-700 rounded-xl">
             {filteredPlayersForSelection.length === 0 ? (
-              <p className="text-gray-500 dark:text-gray-400 text-sm p-4 text-center">No players found</p>
+              <p className="text-gray-500 dark:text-gray-400 text-sm p-4 text-center">
+                {t('groupManagement.players.noResults')}
+              </p>
             ) : (
               <div className="divide-y divide-gray-100 dark:divide-gray-800">
                 {filteredPlayersForSelection.map((player) => {
@@ -829,12 +852,15 @@ export function GroupManagementPage() {
                           </span>
                           {inOtherGroup && (
                             <span className="px-2 py-0.5 text-xs bg-yellow-100 dark:bg-yellow-900/30 text-yellow-800 dark:text-yellow-400 rounded-full">
-                              In: {player.group?.name}
+                              {t('groupManagement.players.inGroup', { name: player.group?.name || '' })}
                             </span>
                           )}
                         </div>
                         <p className="text-sm text-gray-500 dark:text-gray-400">
-                          {new Date(player.dateOfBirth).getFullYear()} | {player.position}
+                          {t('groupManagement.players.playerMeta', {
+                            year: new Date(player.dateOfBirth).getFullYear(),
+                            position: player.position,
+                          })}
                         </p>
                       </div>
                     </label>
@@ -852,10 +878,10 @@ export function GroupManagementPage() {
 
           <div className="flex items-center gap-3 mt-6">
             <Button variant="secondary" onClick={closeModal} className="flex-1">
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button onClick={handleUpdatePlayers} className="flex-1">
-              Save
+              {t('common.save')}
             </Button>
           </div>
         </div>
@@ -865,7 +891,7 @@ export function GroupManagementPage() {
       <Modal
         isOpen={modalType === 'schedule'}
         onClose={closeModal}
-        title={`Training Schedule - ${selectedGroup?.name || ''}`}
+        title={t('myGroups.schedule.title', { name: selectedGroup?.name || '' })}
         size="lg"
       >
         {scheduleLoading ? (
@@ -876,19 +902,21 @@ export function GroupManagementPage() {
           <div className="space-y-6">
             <div>
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">Weekly Schedule</h3>
+                <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                  {t('myGroups.schedule.weeklyTitle')}
+                </h3>
                 <button
                   onClick={addScheduleItem}
                   disabled={scheduleItems.length >= 7}
                   className="text-sm text-purple-600 dark:text-purple-400 hover:text-purple-700 disabled:text-gray-400 dark:disabled:text-gray-600"
                 >
-                  + Add Day
+                  {t('myGroups.schedule.addDay')}
                 </button>
               </div>
 
               {scheduleItems.length === 0 ? (
                 <p className="text-gray-500 dark:text-gray-400 text-sm py-4 text-center bg-gray-50 dark:bg-gray-800 rounded-xl">
-                  No schedule defined. Click "Add Day" to create one.
+                  {t('myGroups.schedule.emptySchedule')}
                 </p>
               ) : (
                 <div className="space-y-2">
@@ -910,7 +938,7 @@ export function GroupManagementPage() {
                               value={day}
                               disabled={scheduleItems.some((s, i) => i !== index && s.dayOfWeek === day)}
                             >
-                              {DAY_NAMES[day]}
+                              {dayNames[day]}
                             </option>
                           ))}
                         </select>
@@ -925,17 +953,17 @@ export function GroupManagementPage() {
                           onChange={(e) => updateScheduleItem(index, 'durationMinutes', Number(e.target.value))}
                           className="px-2 py-1.5 border border-gray-200 dark:border-gray-700 rounded-lg text-sm focus:ring-2 focus:ring-purple-500 bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
                         >
-                          <option value={60}>1h</option>
-                          <option value={75}>1h 15m</option>
-                          <option value={90}>1h 30m</option>
-                          <option value={105}>1h 45m</option>
-                          <option value={120}>2h</option>
+                          <option value={60}>{t('myGroups.schedule.duration.h1')}</option>
+                          <option value={75}>{t('myGroups.schedule.duration.h1_15')}</option>
+                          <option value={90}>{t('myGroups.schedule.duration.h1_30')}</option>
+                          <option value={105}>{t('myGroups.schedule.duration.h1_45')}</option>
+                          <option value={120}>{t('myGroups.schedule.duration.h2')}</option>
                         </select>
                         <input
                           type="text"
                           value={item.location}
                           onChange={(e) => updateScheduleItem(index, 'location', e.target.value)}
-                          placeholder="Location"
+                          placeholder={t('myGroups.schedule.locationPlaceholder')}
                           className="flex-1 px-2 py-1.5 border border-gray-200 dark:border-gray-700 rounded-lg text-sm focus:ring-2 focus:ring-purple-500 bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
                         />
                         <button
@@ -955,10 +983,14 @@ export function GroupManagementPage() {
 
             {/* Date Range Section */}
             <div className="border-t border-gray-200 dark:border-gray-700 pt-6">
-              <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-4">Apply to Period</h3>
+              <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-4">
+                {t('myGroups.schedule.applyTitle')}
+              </h3>
               <div className="grid grid-cols-2 gap-4 mb-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">From</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    {t('myGroups.schedule.from')}
+                  </label>
                   <input
                     type="date"
                     value={applyDates.fromDate}
@@ -968,7 +1000,9 @@ export function GroupManagementPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">To</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    {t('myGroups.schedule.to')}
+                  </label>
                   <input
                     type="date"
                     value={applyDates.toDate}
@@ -980,12 +1014,14 @@ export function GroupManagementPage() {
                 </div>
               </div>
               <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Default Topic (optional)</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  {t('myGroups.schedule.defaultTopicLabel')}
+                </label>
                 <input
                   type="text"
                   value={applyDates.defaultTopic}
                   onChange={(e) => setApplyDates((prev) => ({ ...prev, defaultTopic: e.target.value }))}
-                  placeholder="e.g., Technical training"
+                  placeholder={t('myGroups.schedule.defaultTopicPlaceholder')}
                   className="w-full px-3 py-2.5 border border-gray-200 dark:border-gray-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-purple-500/20 focus:border-purple-500 bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
                 />
               </div>
@@ -993,27 +1029,29 @@ export function GroupManagementPage() {
               {/* Preview info */}
               {previewLoading && (
                 <div className="mb-4 p-4 bg-gray-50 dark:bg-gray-800 rounded-xl text-sm text-gray-500 dark:text-gray-400">
-                  Loading preview...
+                  {t('myGroups.schedule.previewLoading')}
                 </div>
               )}
               {preview && !previewLoading && (
                 <div className="mb-4 p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 text-amber-700 dark:text-amber-400 rounded-xl text-sm">
                   {preview.total > 0 ? (
                     <>
-                      This will delete <strong>{preview.total}</strong> existing training{preview.total !== 1 ? 's' : ''}
+                      {preview.total === 1
+                        ? t('myGroups.schedule.previewDeleteOne', { count: preview.total })
+                        : t('myGroups.schedule.previewDeleteMany', { count: preview.total })}
                       {preview.withAttendance > 0 && (
-                        <> (<strong>{preview.withAttendance}</strong> with attendance data)</>
+                        <> {t('myGroups.schedule.previewWithAttendance', { count: preview.withAttendance })}</>
                       )}
                     </>
                   ) : (
-                    'No existing trainings in this period'
+                    t('myGroups.schedule.previewNone')
                   )}
                 </div>
               )}
 
               {applyResult && (
                 <div className="mb-4 p-4 bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-700 text-green-700 dark:text-green-400 rounded-xl text-sm">
-                  Deleted {applyResult.deleted} trainings, created {applyResult.created} trainings
+                  {t('myGroups.schedule.result', { deleted: applyResult.deleted, created: applyResult.created })}
                 </div>
               )}
 
@@ -1022,7 +1060,7 @@ export function GroupManagementPage() {
                 className="w-full"
                 disabled={applying || scheduleItems.length === 0}
               >
-                {applying ? 'Applying...' : 'Apply Schedule'}
+                {applying ? t('myGroups.schedule.applying') : t('myGroups.schedule.applyAction')}
               </Button>
             </div>
 
@@ -1039,27 +1077,29 @@ export function GroupManagementPage() {
       <Modal
         isOpen={showConfirmModal}
         onClose={() => setShowConfirmModal(false)}
-        title="Confirm Schedule Application"
+        title={t('myGroups.schedule.confirmTitle')}
         size="sm"
       >
         <div className="space-y-4">
           <p className="text-gray-700 dark:text-gray-300">
-            All trainings from <strong>{applyDates.fromDate}</strong> to <strong>{applyDates.toDate}</strong> will be deleted and replaced with the new schedule.
+            {t('myGroups.schedule.confirmMessage', { from: applyDates.fromDate, to: applyDates.toDate })}
           </p>
           {preview && preview.total > 0 && (
             <p className="text-amber-600 dark:text-amber-400">
-              This will remove {preview.total} training{preview.total !== 1 ? 's' : ''}
+              {preview.total === 1
+                ? t('myGroups.schedule.confirmWarningOne', { count: preview.total })
+                : t('myGroups.schedule.confirmWarningMany', { count: preview.total })}
               {preview.withAttendance > 0 && (
-                <> ({preview.withAttendance} with attendance data)</>
+                <> {t('myGroups.schedule.confirmWithAttendance', { count: preview.withAttendance })}</>
               )}.
             </p>
           )}
           <div className="flex gap-3 pt-2">
             <Button variant="secondary" onClick={() => setShowConfirmModal(false)} className="flex-1">
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button onClick={handleApplySchedule} className="flex-1">
-              Confirm
+              {t('myGroups.schedule.confirm')}
             </Button>
           </div>
         </div>
@@ -1069,20 +1109,19 @@ export function GroupManagementPage() {
       <Modal
         isOpen={!!deleteConfirm}
         onClose={() => setDeleteConfirm(null)}
-        title="Delete Group"
+        title={t('groupManagement.delete.title')}
         size="sm"
       >
         <div>
           <p className="text-gray-600 dark:text-gray-400 mb-6">
-            Are you sure you want to delete "{deleteConfirm?.groupName}"?
-            Players in this group will be unassigned but not deleted.
+            {t('groupManagement.delete.message', { name: deleteConfirm?.groupName || '' })}
           </p>
           <div className="flex items-center gap-3">
             <Button variant="secondary" onClick={() => setDeleteConfirm(null)} className="flex-1">
-              Cancel
+              {t('common.cancel')}
             </Button>
             <Button variant="danger" onClick={handleDeleteGroup} className="flex-1">
-              Delete
+              {t('common.delete')}
             </Button>
           </div>
         </div>

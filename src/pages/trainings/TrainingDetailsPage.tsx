@@ -787,12 +787,12 @@ export function TrainingDetailsPage() {
             {/* Group Info */}
             <Card className="p-6">
               <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
-                Group Info
+                {t('trainingDetails.groupInfo.title')}
               </h3>
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-gray-600 dark:text-gray-400">
-                    Group
+                    {t('trainingDetails.groupInfo.group')}
                   </span>
                   <span className="font-medium text-gray-900 dark:text-white">
                     {training.group.name}
@@ -800,7 +800,7 @@ export function TrainingDetailsPage() {
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-gray-600 dark:text-gray-400">
-                    Players
+                    {t('trainingDetails.groupInfo.players')}
                   </span>
                   <span className="font-medium text-gray-900 dark:text-white">
                     {totalPlayers}
@@ -808,7 +808,7 @@ export function TrainingDetailsPage() {
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-sm text-gray-600 dark:text-gray-400">
-                    Evaluations
+                    {t('trainingDetails.groupInfo.evaluations')}
                   </span>
                   <span className="font-medium text-gray-900 dark:text-white">
                     {evaluations.length}

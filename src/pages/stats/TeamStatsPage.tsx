@@ -5,6 +5,7 @@ import { isDefensivePosition } from '../../constants/player.constants';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { PageContent } from '../../components/layout/PageContent';
 import { Card, EmptyState } from '../../components/ui';
+import { useI18n } from '../../contexts/I18nContext';
 
 function getHeatIntensity(value: number, maxValue: number): number {
   if (maxValue === 0) return 0;
@@ -47,20 +48,24 @@ function getCleanSheetHeatStyle(value: number, maxValue: number): string {
   return 'bg-cyan-300 dark:bg-cyan-800 text-cyan-900 dark:text-cyan-100 font-semibold';
 }
 
-const PERIOD_OPTIONS: { value: StatsPeriod; label: string }[] = [
-  { value: 'all_time', label: 'All Time' },
-  { value: 'this_season', label: 'This Season' },
-  { value: 'this_year', label: 'This Year' },
-  { value: 'this_month', label: 'This Month' },
-];
-
 export function TeamStatsPage() {
+  const { t } = useI18n();
   const navigate = useNavigate();
   const [teamStats, setTeamStats] = useState<TeamStats[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const [period, setPeriod] = useState<StatsPeriod>('all_time');
   const [selectedGroup, setSelectedGroup] = useState<string>('');
+
+  const periodOptions = useMemo(
+    () => ([
+      { value: 'all_time', label: t('stats.period.labels.all_time') },
+      { value: 'this_season', label: t('stats.period.labels.this_season') },
+      { value: 'this_year', label: t('stats.period.labels.this_year') },
+      { value: 'this_month', label: t('stats.period.labels.this_month') },
+    ]),
+    [t]
+  );
 
   useEffect(() => {
     const loadStats = async () => {
@@ -69,18 +74,18 @@ export function TeamStatsPage() {
       try {
         const data = await statsApi.getTeamStats(period);
         setTeamStats(data);
-        if (data.length > 0 && !selectedGroup) {
-          setSelectedGroup(data[0].groupId);
+        if (data.length > 0) {
+          setSelectedGroup((prev) => prev || data[0].groupId);
         }
       } catch {
-        setError('Failed to load statistics');
+        setError(t('stats.errors.loadFailed'));
       } finally {
         setIsLoading(false);
       }
     };
 
     loadStats();
-  }, [period]);
+  }, [period, t]);
 
   const currentTeam = teamStats.find((t) => t.groupId === selectedGroup);
 
@@ -96,8 +101,8 @@ export function TeamStatsPage() {
   }, [currentTeam]);
 
   const getPeriodLabel = () => {
-    const opt = PERIOD_OPTIONS.find(o => o.value === period);
-    return opt?.label || 'All Time';
+    const opt = periodOptions.find(o => o.value === period);
+    return opt?.label || t('stats.period.labels.all_time');
   };
 
   const NoStatsIcon = () => (
@@ -109,8 +114,8 @@ export function TeamStatsPage() {
   return (
     <>
       <PageHeader
-        title="Statistics"
-        subtitle="Team performance analytics"
+        title={t('stats.team.title')}
+        subtitle={t('stats.team.subtitle')}
         actions={
           <div className="flex items-center gap-3">
             {teamStats.length > 1 && (
@@ -131,7 +136,7 @@ export function TeamStatsPage() {
               onChange={(e) => setPeriod(e.target.value as StatsPeriod)}
               className="px-4 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 dark:text-white"
             >
-              {PERIOD_OPTIONS.map((option) => (
+              {periodOptions.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
                 </option>
@@ -154,8 +159,8 @@ export function TeamStatsPage() {
           <Card>
             <EmptyState
               icon={<NoStatsIcon />}
-              title="No statistics available"
-              description="Create groups and add players to start tracking team statistics."
+              title={t('stats.team.emptyTitle')}
+              description={t('stats.team.emptyDescription')}
             />
           </Card>
         ) : currentTeam ? (
@@ -167,25 +172,25 @@ export function TeamStatsPage() {
 
               <div className="relative">
                 <h2 className="text-2xl font-bold mb-2">{currentTeam.groupName}</h2>
-                <p className="text-green-100">{getPeriodLabel()} Statistics</p>
+                <p className="text-green-100">{t('stats.team.periodSummary', { period: getPeriodLabel() })}</p>
                 <div className="mt-6 grid grid-cols-3 gap-6">
                   <div className="text-center">
                     <p className="text-4xl font-bold">
                       {currentTeam.players.reduce((sum, p) => sum + p.matchesPlayed, 0)}
                     </p>
-                    <p className="text-sm text-green-100 mt-1">Total Appearances</p>
+                    <p className="text-sm text-green-100 mt-1">{t('stats.team.totalAppearances')}</p>
                   </div>
                   <div className="text-center">
                     <p className="text-4xl font-bold">
                       {currentTeam.players.reduce((sum, p) => sum + p.goals, 0)}
                     </p>
-                    <p className="text-sm text-green-100 mt-1">Total Goals</p>
+                    <p className="text-sm text-green-100 mt-1">{t('stats.team.totalGoals')}</p>
                   </div>
                   <div className="text-center">
                     <p className="text-4xl font-bold">
                       {currentTeam.players.reduce((sum, p) => sum + p.assists, 0)}
                     </p>
-                    <p className="text-sm text-green-100 mt-1">Total Assists</p>
+                    <p className="text-sm text-green-100 mt-1">{t('stats.team.totalAssists')}</p>
                   </div>
                 </div>
               </div>
@@ -194,32 +199,34 @@ export function TeamStatsPage() {
             {/* Player Statistics Table */}
             <Card className="overflow-hidden">
               <div className="px-6 py-4 border-b border-gray-100 dark:border-gray-800">
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white">Player Statistics</h3>
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                  {t('stats.team.playerStatsTitle')}
+                </h3>
               </div>
               <div className="overflow-x-auto">
                 <table className="w-full">
                   <thead>
                     <tr className="bg-gray-50 dark:bg-gray-800 border-b border-gray-100 dark:border-gray-700">
                       <th className="text-left px-6 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                        #
+                        {t('stats.team.headers.rank')}
                       </th>
                       <th className="text-left px-6 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                        Player
+                        {t('stats.team.headers.player')}
                       </th>
                       <th className="text-center px-6 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                        Matches
+                        {t('stats.team.headers.matches')}
                       </th>
                       <th className="text-center px-6 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                        Goals
+                        {t('stats.team.headers.goals')}
                       </th>
                       <th className="text-center px-6 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                        Assists
+                        {t('stats.team.headers.assists')}
                       </th>
                       <th className="text-center px-6 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                        CS
+                        {t('stats.team.headers.cleanSheets')}
                       </th>
                       <th className="text-center px-6 py-4 text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider">
-                        G+A
+                        {t('stats.team.headers.contributions')}
                       </th>
                     </tr>
                   </thead>
@@ -227,7 +234,7 @@ export function TeamStatsPage() {
                     {currentTeam.players.length === 0 ? (
                       <tr>
                         <td colSpan={7} className="px-6 py-8 text-center text-gray-500 dark:text-gray-400">
-                          No players in this group
+                          {t('stats.team.noPlayers')}
                         </td>
                       </tr>
                     ) : (
@@ -307,7 +314,7 @@ export function TeamStatsPage() {
                         <circle cx="10" cy="10" r="8" />
                       </svg>
                     </span>
-                    Top Scorers
+                    {t('stats.team.top.scorers')}
                   </h3>
                   <div className="space-y-3">
                     {[...currentTeam.players]
@@ -326,7 +333,7 @@ export function TeamStatsPage() {
                         </div>
                       ))}
                     {currentTeam.players.every((p) => p.goals === 0) && (
-                      <p className="text-gray-500 dark:text-gray-400 text-sm">No goals scored yet</p>
+                      <p className="text-gray-500 dark:text-gray-400 text-sm">{t('stats.team.top.noGoals')}</p>
                     )}
                   </div>
                 </Card>
@@ -339,7 +346,7 @@ export function TeamStatsPage() {
                         <path d="M15 8a3 3 0 10-2.977-2.63l-4.94 2.47a3 3 0 100 4.319l4.94 2.47a3 3 0 10.895-1.789l-4.94-2.47a3.027 3.027 0 000-.74l4.94-2.47C13.456 7.68 14.19 8 15 8z" />
                       </svg>
                     </span>
-                    Top Assisters
+                    {t('stats.team.top.assisters')}
                   </h3>
                   <div className="space-y-3">
                     {[...currentTeam.players]
@@ -358,7 +365,7 @@ export function TeamStatsPage() {
                         </div>
                       ))}
                     {currentTeam.players.every((p) => p.assists === 0) && (
-                      <p className="text-gray-500 dark:text-gray-400 text-sm">No assists yet</p>
+                      <p className="text-gray-500 dark:text-gray-400 text-sm">{t('stats.team.top.noAssists')}</p>
                     )}
                   </div>
                 </Card>
@@ -371,7 +378,7 @@ export function TeamStatsPage() {
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                       </svg>
                     </span>
-                    Top Clean Sheets
+                    {t('stats.team.top.cleanSheets')}
                   </h3>
                   <div className="space-y-3">
                     {[...currentTeam.players]
@@ -393,7 +400,7 @@ export function TeamStatsPage() {
                     {currentTeam.players
                       .filter((p) => isDefensivePosition(p.position))
                       .every((p) => p.cleanSheets === 0) && (
-                      <p className="text-gray-500 dark:text-gray-400 text-sm">No clean sheets yet</p>
+                      <p className="text-gray-500 dark:text-gray-400 text-sm">{t('stats.team.top.noCleanSheets')}</p>
                     )}
                   </div>
                 </Card>

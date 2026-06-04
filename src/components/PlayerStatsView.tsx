@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   LineChart,
   Line,
@@ -12,6 +12,7 @@ import type { PlayerStats, StatsPeriod } from '../api/stats';
 import type { RatingStats } from '../api/evaluations';
 import { isDefensivePosition } from '../constants/player.constants';
 import { useChartColors } from '../hooks/useChartColors';
+import { getLocaleCode, useI18n } from '../contexts/I18nContext';
 
 interface CircularRatingProps {
   rating: number | null;
@@ -88,21 +89,6 @@ function CategoryBar({ label, value, maxValue = 10, color }: { label: string; va
   );
 }
 
-const CHART_CATEGORIES = [
-  { key: 'average', name: 'Average', color: '#f59e0b', bgColor: 'bg-amber-500', bgLight: 'bg-amber-100 dark:bg-amber-900/40', isMain: true },
-  { key: 'technical', name: 'Technical', color: '#3b82f6', bgColor: 'bg-blue-500', bgLight: 'bg-blue-100 dark:bg-blue-900/40' },
-  { key: 'tactical', name: 'Tactical', color: '#22c55e', bgColor: 'bg-green-500', bgLight: 'bg-green-100 dark:bg-green-900/40' },
-  { key: 'physical', name: 'Physical', color: '#ef4444', bgColor: 'bg-red-500', bgLight: 'bg-red-100 dark:bg-red-900/40' },
-  { key: 'psychological', name: 'Mental', color: '#a855f7', bgColor: 'bg-purple-500', bgLight: 'bg-purple-100 dark:bg-purple-900/40' },
-] as const;
-
-const PERIOD_LABELS: Record<StatsPeriod, string> = {
-  all_time: 'All Time Statistics',
-  this_season: 'This Season',
-  this_year: 'This Year',
-  this_month: 'This Month',
-};
-
 const FireIcon = () => (
   <svg
     className="w-4 h-4 text-orange-500 dark:text-orange-400"
@@ -157,11 +143,21 @@ interface PlayerStatsViewProps {
 }
 
 export function PlayerStatsView({ stats, ratingStats, period, playerName }: PlayerStatsViewProps) {
+  const { t, locale } = useI18n();
   const displayName = playerName || stats.playerName;
   const isDefensive = isDefensivePosition(stats.position);
   const chartColors = useChartColors();
   const trainingStreak = stats.attendance.streaks?.trainings ?? 0;
   const matchStreak = stats.attendance.streaks?.matches ?? 0;
+  const localeCode = getLocaleCode(locale);
+
+  const chartCategories = useMemo(() => ([
+    { key: 'average', name: t('stats.playerView.categories.average'), color: '#f59e0b', bgColor: 'bg-amber-500', bgLight: 'bg-amber-100 dark:bg-amber-900/40', isMain: true },
+    { key: 'technical', name: t('stats.playerView.categories.technical'), color: '#3b82f6', bgColor: 'bg-blue-500', bgLight: 'bg-blue-100 dark:bg-blue-900/40' },
+    { key: 'tactical', name: t('stats.playerView.categories.tactical'), color: '#22c55e', bgColor: 'bg-green-500', bgLight: 'bg-green-100 dark:bg-green-900/40' },
+    { key: 'physical', name: t('stats.playerView.categories.physical'), color: '#ef4444', bgColor: 'bg-red-500', bgLight: 'bg-red-100 dark:bg-red-900/40' },
+    { key: 'psychological', name: t('stats.playerView.categories.psychological'), color: '#a855f7', bgColor: 'bg-purple-500', bgLight: 'bg-purple-100 dark:bg-purple-900/40' },
+  ]), [t]);
 
   const [visibleCategories, setVisibleCategories] = useState<Set<string>>(
     new Set(['average'])
@@ -181,11 +177,11 @@ export function PlayerStatsView({ stats, ratingStats, period, playerName }: Play
 
   const formatChartData = (history: RatingStats['history']) => {
     return history.map((point) => ({
-      date: new Date(point.date).toLocaleDateString('uk-UA', {
+      date: new Date(point.date).toLocaleDateString(localeCode, {
         day: '2-digit',
         month: '2-digit',
       }),
-      fullDate: new Date(point.date).toLocaleDateString('uk-UA', {
+      fullDate: new Date(point.date).toLocaleDateString(localeCode, {
         day: '2-digit',
         month: 'short',
         year: 'numeric',
@@ -195,7 +191,9 @@ export function PlayerStatsView({ stats, ratingStats, period, playerName }: Play
       tactical: point.ratings.tactical,
       physical: point.ratings.physical,
       psychological: point.ratings.psychological,
-      eventType: point.eventType === 'match' ? 'Match' : 'Training',
+      eventType: point.eventType === 'match'
+        ? t('stats.playerView.eventTypes.match')
+        : t('stats.playerView.eventTypes.training'),
     }));
   };
 
@@ -203,7 +201,7 @@ export function PlayerStatsView({ stats, ratingStats, period, playerName }: Play
     <div className="space-y-6">
       <div className="text-center">
         <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">{displayName}</h2>
-        <p className="text-gray-500 dark:text-gray-400">{PERIOD_LABELS[period]}</p>
+        <p className="text-gray-500 dark:text-gray-400">{t(`stats.period.summaries.${period}`)}</p>
       </div>
 
       <div className={`grid grid-cols-1 gap-6 ${isDefensive ? 'md:grid-cols-4' : 'md:grid-cols-3'}`}>
@@ -214,7 +212,9 @@ export function PlayerStatsView({ stats, ratingStats, period, playerName }: Play
             </svg>
           </div>
           <p className="text-4xl font-bold text-gray-900 dark:text-gray-100">{stats.matchesPlayed}</p>
-          <p className="text-xs font-medium uppercase tracking-wide text-gray-400 dark:text-gray-500 mt-2">Matches Played</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-gray-400 dark:text-gray-500 mt-2">
+            {t('stats.playerView.matchesPlayed')}
+          </p>
         </div>
 
         <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-800 p-6 text-center">
@@ -224,7 +224,9 @@ export function PlayerStatsView({ stats, ratingStats, period, playerName }: Play
             </svg>
           </div>
           <p className="text-4xl font-bold text-gray-900 dark:text-gray-100">{stats.goals}</p>
-          <p className="text-xs font-medium uppercase tracking-wide text-gray-400 dark:text-gray-500 mt-2">Goals Scored</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-gray-400 dark:text-gray-500 mt-2">
+            {t('stats.playerView.goalsScored')}
+          </p>
         </div>
 
         <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-800 p-6 text-center">
@@ -234,7 +236,9 @@ export function PlayerStatsView({ stats, ratingStats, period, playerName }: Play
             </svg>
           </div>
           <p className="text-4xl font-bold text-gray-900 dark:text-gray-100">{stats.assists}</p>
-          <p className="text-xs font-medium uppercase tracking-wide text-gray-400 dark:text-gray-500 mt-2">Assists</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-gray-400 dark:text-gray-500 mt-2">
+            {t('stats.playerView.assists')}
+          </p>
         </div>
 
         {isDefensive && (
@@ -245,13 +249,17 @@ export function PlayerStatsView({ stats, ratingStats, period, playerName }: Play
               </svg>
             </div>
             <p className="text-4xl font-bold text-gray-900 dark:text-gray-100">{stats.cleanSheets}</p>
-            <p className="text-xs font-medium uppercase tracking-wide text-gray-400 dark:text-gray-500 mt-2">Clean Sheets</p>
+            <p className="text-xs font-medium uppercase tracking-wide text-gray-400 dark:text-gray-500 mt-2">
+              {t('stats.playerView.cleanSheets')}
+            </p>
           </div>
         )}
       </div>
 
       <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-800 p-6">
-        <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Goal Contributions</h3>
+        <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
+          {t('stats.playerView.goalContributions')}
+        </h3>
         <div className="flex items-center gap-4">
           <div className="flex-1 bg-gray-100 dark:bg-gray-950 rounded-full h-4 overflow-hidden">
             {stats.goals + stats.assists > 0 && (
@@ -266,37 +274,45 @@ export function PlayerStatsView({ stats, ratingStats, period, playerName }: Play
         <div className="flex justify-between mt-2 text-sm text-gray-700 dark:text-gray-300">
           <span className="flex items-center gap-2">
             <span className="w-3 h-3 rounded-full bg-green-500"></span>
-            Goals: {stats.goals}
+            {t('stats.playerView.goals')}: {stats.goals}
           </span>
           <span className="flex items-center gap-2">
             <span className="w-3 h-3 rounded-full bg-purple-500"></span>
-            Assists: {stats.assists}
+            {t('stats.playerView.assistsLabel')}: {stats.assists}
           </span>
         </div>
       </div>
 
       {stats.matchesPlayed > 0 && (
         <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-800 p-6">
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Per Match Averages</h3>
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
+            {t('stats.playerView.perMatchAverages')}
+          </h3>
           <div className={`grid gap-4 ${isDefensive ? 'grid-cols-3' : 'grid-cols-2'}`}>
             <div className="text-center p-4 bg-gray-50 dark:bg-gray-800 rounded-xl">
               <p className="text-2xl font-bold text-green-600 dark:text-green-400">
                 {(stats.goals / stats.matchesPlayed).toFixed(2)}
               </p>
-              <p className="text-xs font-medium uppercase tracking-wide text-gray-400 dark:text-gray-500">Goals / Match</p>
+              <p className="text-xs font-medium uppercase tracking-wide text-gray-400 dark:text-gray-500">
+                {t('stats.playerView.goalsPerMatch')}
+              </p>
             </div>
             <div className="text-center p-4 bg-gray-50 dark:bg-gray-800 rounded-xl">
               <p className="text-2xl font-bold text-purple-600 dark:text-purple-400">
                 {(stats.assists / stats.matchesPlayed).toFixed(2)}
               </p>
-              <p className="text-xs font-medium uppercase tracking-wide text-gray-400 dark:text-gray-500">Assists / Match</p>
+              <p className="text-xs font-medium uppercase tracking-wide text-gray-400 dark:text-gray-500">
+                {t('stats.playerView.assistsPerMatch')}
+              </p>
             </div>
             {isDefensive && (
               <div className="text-center p-4 bg-gray-50 dark:bg-gray-800 rounded-xl">
                 <p className="text-2xl font-bold text-cyan-600 dark:text-cyan-400">
                   {((stats.cleanSheets / stats.matchesPlayed) * 100).toFixed(0)}%
                 </p>
-                <p className="text-xs font-medium uppercase tracking-wide text-gray-400 dark:text-gray-500">Clean Sheet Rate</p>
+                <p className="text-xs font-medium uppercase tracking-wide text-gray-400 dark:text-gray-500">
+                  {t('stats.playerView.cleanSheetRate')}
+                </p>
               </div>
             )}
           </div>
@@ -305,11 +321,15 @@ export function PlayerStatsView({ stats, ratingStats, period, playerName }: Play
 
       {stats.attendance.total > 0 && (
         <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-800 p-6">
-          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">Attendance</h3>
+          <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-4">
+            {t('stats.playerView.attendance')}
+          </h3>
 
           <div className="mb-6">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-medium text-gray-700 dark:text-gray-300">Attendance Rate</span>
+              <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                {t('stats.playerView.attendanceRate')}
+              </span>
               <span className={`text-2xl font-bold ${
                 stats.attendance.rate >= 90 ? 'text-green-600 dark:text-green-400' :
                 stats.attendance.rate >= 75 ? 'text-yellow-600 dark:text-yellow-400' : 'text-red-600 dark:text-red-400'
@@ -331,11 +351,15 @@ export function PlayerStatsView({ stats, ratingStats, period, playerName }: Play
           <div className="grid grid-cols-2 gap-3">
             <div className="text-center p-3 bg-green-50 dark:bg-green-900/30 rounded-lg">
               <p className="text-xl font-bold text-green-600 dark:text-green-400">{stats.attendance.present}</p>
-              <p className="text-xs font-medium uppercase tracking-wide text-gray-400 dark:text-gray-500">Present</p>
+              <p className="text-xs font-medium uppercase tracking-wide text-gray-400 dark:text-gray-500">
+                {t('stats.playerView.present')}
+              </p>
             </div>
             <div className="text-center p-3 bg-red-50 dark:bg-red-900/30 rounded-lg">
               <p className="text-xl font-bold text-red-600 dark:text-red-400">{stats.attendance.absent}</p>
-              <p className="text-xs font-medium uppercase tracking-wide text-gray-400 dark:text-gray-500">Absent</p>
+              <p className="text-xs font-medium uppercase tracking-wide text-gray-400 dark:text-gray-500">
+                {t('stats.playerView.absent')}
+              </p>
             </div>
           </div>
 
@@ -347,7 +371,7 @@ export function PlayerStatsView({ stats, ratingStats, period, playerName }: Play
                 {trainingStreak}
               </span>
               <span className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                Training streak
+                {t('stats.playerView.trainingStreak')}
               </span>
             </div>
             <div className="flex items-center justify-center gap-2 p-3 bg-amber-50 dark:bg-amber-900/25 rounded-lg border border-amber-200/70 dark:border-amber-700/50 select-none">
@@ -357,15 +381,15 @@ export function PlayerStatsView({ stats, ratingStats, period, playerName }: Play
                 {matchStreak}
               </span>
               <span className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                Match streak
+                {t('stats.playerView.matchStreak')}
               </span>
             </div>
           </div>
 
           <div className="mt-4 flex justify-center gap-6 text-sm text-gray-500 dark:text-gray-400">
-            <span>{stats.attendance.totalTrainings} trainings</span>
-            <span>{stats.attendance.totalMatches} matches</span>
-            <span>{stats.attendance.total} total events</span>
+            <span>{t('stats.playerView.trainingsCount', { count: stats.attendance.totalTrainings })}</span>
+            <span>{t('stats.playerView.matchesCount', { count: stats.attendance.totalMatches })}</span>
+            <span>{t('stats.playerView.totalEvents', { count: stats.attendance.total })}</span>
           </div>
         </div>
       )}
@@ -373,34 +397,40 @@ export function PlayerStatsView({ stats, ratingStats, period, playerName }: Play
       {ratingStats && ratingStats.totalEvents > 0 && (
         <>
           <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-800 p-6">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-6">Performance Rating</h3>
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-6">
+              {t('stats.playerView.performanceRating')}
+            </h3>
             <div className="flex flex-col md:flex-row items-center gap-8">
               {/* Circular overall rating */}
               <div className="flex flex-col items-center">
                 <CircularRating rating={ratingStats.averageRating} chartColors={chartColors} />
-                <p className="text-sm font-medium text-gray-600 dark:text-gray-400 mt-2">Overall Rating</p>
-                <p className="text-xs text-gray-400 dark:text-gray-500">{ratingStats.totalEvents} events</p>
+                <p className="text-sm font-medium text-gray-600 dark:text-gray-400 mt-2">
+                  {t('stats.playerView.overallRating')}
+                </p>
+                <p className="text-xs text-gray-400 dark:text-gray-500">
+                  {t('stats.playerView.events', { count: ratingStats.totalEvents })}
+                </p>
               </div>
 
               {/* Category breakdown bars */}
               <div className="flex-1 w-full space-y-3">
                 <CategoryBar
-                  label="Technical"
+                  label={t('stats.playerView.categories.technical')}
                   value={ratingStats.byCategory.technical}
                   color="bg-blue-500"
                 />
                 <CategoryBar
-                  label="Tactical"
+                  label={t('stats.playerView.categories.tactical')}
                   value={ratingStats.byCategory.tactical}
                   color="bg-green-500"
                 />
                 <CategoryBar
-                  label="Physical"
+                  label={t('stats.playerView.categories.physical')}
                   value={ratingStats.byCategory.physical}
                   color="bg-red-500"
                 />
                 <CategoryBar
-                  label="Mental"
+                  label={t('stats.playerView.categories.psychological')}
                   value={ratingStats.byCategory.psychological}
                   color="bg-purple-500"
                 />
@@ -411,9 +441,11 @@ export function PlayerStatsView({ stats, ratingStats, period, playerName }: Play
           {ratingStats.history.length > 1 && (
             <div className="bg-white dark:bg-gray-900 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-800 p-6">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Rating Progress</h3>
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
+                  {t('stats.playerView.ratingProgress')}
+                </h3>
                 <div className="flex flex-wrap gap-2">
-                  {CHART_CATEGORIES.map((cat) => {
+                  {chartCategories.map((cat) => {
                     const isVisible = visibleCategories.has(cat.key);
                     return (
                       <button
@@ -443,7 +475,7 @@ export function PlayerStatsView({ stats, ratingStats, period, playerName }: Play
                     <YAxis domain={[0, 10]} tick={{ fontSize: 12, fill: chartColors.axis }} stroke={chartColors.axisLine} />
                     <Tooltip
                       contentStyle={{ backgroundColor: chartColors.tooltipBg, border: `1px solid ${chartColors.tooltipBorder}`, borderRadius: '8px', color: chartColors.tooltipText }}
-                      formatter={(value, name) => [typeof value === 'number' ? value.toFixed(1) : '-', String(name).charAt(0).toUpperCase() + String(name).slice(1)]}
+                      formatter={(value, name) => [typeof value === 'number' ? value.toFixed(1) : '-', String(name)]}
                       labelFormatter={(label, payload) => {
                         if (payload && payload[0]) {
                           const data = payload[0].payload;
@@ -453,19 +485,19 @@ export function PlayerStatsView({ stats, ratingStats, period, playerName }: Play
                       }}
                     />
                     {visibleCategories.has('average') && (
-                      <Line isAnimationActive={false} type="linear" dataKey="average" name="Average" stroke={chartColors.average} strokeWidth={2} dot={{ fill: chartColors.average, r: 4 }} activeDot={{ r: 6 }} />
+                      <Line isAnimationActive={false} type="linear" dataKey="average" name={t('stats.playerView.categories.average')} stroke={chartColors.average} strokeWidth={2} dot={{ fill: chartColors.average, r: 4 }} activeDot={{ r: 6 }} />
                     )}
                     {visibleCategories.has('technical') && (
-                      <Line isAnimationActive={false} type="linear" dataKey="technical" name="Technical" stroke={chartColors.technical} strokeWidth={1.5} dot={false} strokeDasharray="5 5" />
+                      <Line isAnimationActive={false} type="linear" dataKey="technical" name={t('stats.playerView.categories.technical')} stroke={chartColors.technical} strokeWidth={1.5} dot={false} strokeDasharray="5 5" />
                     )}
                     {visibleCategories.has('tactical') && (
-                      <Line isAnimationActive={false} type="linear" dataKey="tactical" name="Tactical" stroke={chartColors.tactical} strokeWidth={1.5} dot={false} strokeDasharray="5 5" />
+                      <Line isAnimationActive={false} type="linear" dataKey="tactical" name={t('stats.playerView.categories.tactical')} stroke={chartColors.tactical} strokeWidth={1.5} dot={false} strokeDasharray="5 5" />
                     )}
                     {visibleCategories.has('physical') && (
-                      <Line isAnimationActive={false} type="linear" dataKey="physical" name="Physical" stroke={chartColors.physical} strokeWidth={1.5} dot={false} strokeDasharray="5 5" />
+                      <Line isAnimationActive={false} type="linear" dataKey="physical" name={t('stats.playerView.categories.physical')} stroke={chartColors.physical} strokeWidth={1.5} dot={false} strokeDasharray="5 5" />
                     )}
                     {visibleCategories.has('psychological') && (
-                      <Line isAnimationActive={false} type="linear" dataKey="psychological" name="Mental" stroke={chartColors.mental} strokeWidth={1.5} dot={false} strokeDasharray="5 5" />
+                      <Line isAnimationActive={false} type="linear" dataKey="psychological" name={t('stats.playerView.categories.psychological')} stroke={chartColors.mental} strokeWidth={1.5} dot={false} strokeDasharray="5 5" />
                     )}
                   </LineChart>
                 </ResponsiveContainer>

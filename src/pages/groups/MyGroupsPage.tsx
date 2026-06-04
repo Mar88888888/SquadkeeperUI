@@ -1,11 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { groupsApi, type GroupInfo } from '../../api/groups';
 import { schedulesApi, type ScheduleItem, type PreviewResponse } from '../../api/schedules';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { PageContent } from '../../components/layout/PageContent';
 import { Card, Modal, Button, EmptyState } from '../../components/ui';
-
-const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+import { useI18n } from '../../contexts/I18nContext';
 
 function getMaxDate(fromDate: string): string {
   if (!fromDate) return '';
@@ -15,6 +14,7 @@ function getMaxDate(fromDate: string): string {
 }
 
 export function MyGroupsPage() {
+  const { t } = useI18n();
   const [groups, setGroups] = useState<GroupInfo[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
@@ -42,13 +42,13 @@ export function MyGroupsPage() {
         const data = await groupsApi.getMy();
         setGroups(data);
       } catch {
-        setError('Failed to load groups');
+        setError(t('myGroups.errors.loadFailed'));
       } finally {
         setIsLoading(false);
       }
     };
     loadGroups();
-  }, []);
+  }, [t]);
 
   // Load preview when dates change
   useEffect(() => {
@@ -89,7 +89,7 @@ export function MyGroupsPage() {
       const schedule = await schedulesApi.getSchedule(group.id);
       setScheduleItems(schedule);
     } catch {
-      setScheduleError('Failed to load schedule');
+      setScheduleError(t('myGroups.errors.loadScheduleFailed'));
       setScheduleItems([]);
     } finally {
       setScheduleLoading(false);
@@ -129,24 +129,24 @@ export function MyGroupsPage() {
     setScheduleError('');
 
     if (scheduleItems.length === 0) {
-      setScheduleError('At least one schedule day is required');
+      setScheduleError(t('myGroups.errors.scheduleRequired'));
       return;
     }
 
     for (const item of scheduleItems) {
       if (!item.location.trim()) {
-        setScheduleError('Location is required for all schedule items');
+        setScheduleError(t('myGroups.errors.locationRequired'));
         return;
       }
     }
 
     if (!applyDates.fromDate || !applyDates.toDate) {
-      setScheduleError('Please select date range');
+      setScheduleError(t('myGroups.errors.selectDateRange'));
       return;
     }
 
     if (applyDates.toDate < applyDates.fromDate) {
-      setScheduleError('End date must be after start date');
+      setScheduleError(t('myGroups.errors.endAfterStart'));
       return;
     }
 
@@ -179,7 +179,7 @@ export function MyGroupsPage() {
       setPreview(null);
     } catch (err) {
       console.error('Failed to apply schedule:', err);
-      setScheduleError('Failed to apply schedule');
+      setScheduleError(t('myGroups.errors.applyFailed'));
     } finally {
       setApplying(false);
     }
@@ -192,12 +192,21 @@ export function MyGroupsPage() {
   );
 
   const todayStr = new Date().toISOString().split('T')[0];
+  const dayNames = useMemo(() => ([
+    t('common.weekdays.sunday'),
+    t('common.weekdays.monday'),
+    t('common.weekdays.tuesday'),
+    t('common.weekdays.wednesday'),
+    t('common.weekdays.thursday'),
+    t('common.weekdays.friday'),
+    t('common.weekdays.saturday'),
+  ]), [t]);
 
   return (
     <>
       <PageHeader
-        title="My Groups"
-        subtitle="Manage your assigned groups"
+        title={t('myGroups.title')}
+        subtitle={t('myGroups.subtitle')}
       />
 
       <PageContent>
@@ -215,8 +224,8 @@ export function MyGroupsPage() {
           <Card>
             <EmptyState
               icon={<NoGroupsIcon />}
-              title="No groups assigned"
-              description="You are not assigned to any groups yet. Contact an administrator if you believe this is an error."
+              title={t('myGroups.empty.title')}
+              description={t('myGroups.empty.description')}
             />
           </Card>
         ) : (
@@ -232,13 +241,15 @@ export function MyGroupsPage() {
                     </div>
                     <div>
                       <h3 className="font-semibold text-gray-900 dark:text-white">{group.name}</h3>
-                      <p className="text-sm text-gray-500 dark:text-gray-400">{group.players.length} players</p>
+                      <p className="text-sm text-gray-500 dark:text-gray-400">
+                        {t('myGroups.card.players', { count: group.players.length })}
+                      </p>
                     </div>
                   </div>
 
                   <div className="space-y-2 text-sm">
                     <div className="flex justify-between">
-                      <span className="text-gray-500 dark:text-gray-400">Head Coach:</span>
+                      <span className="text-gray-500 dark:text-gray-400">{t('myGroups.card.headCoach')}:</span>
                       <span className="text-gray-900 dark:text-white">
                         {group.headCoach
                           ? `${group.headCoach.firstName} ${group.headCoach.lastName}`
@@ -247,7 +258,7 @@ export function MyGroupsPage() {
                     </div>
                     {group.assistants.length > 0 && (
                       <div className="flex justify-between">
-                        <span className="text-gray-500 dark:text-gray-400">Assistants:</span>
+                        <span className="text-gray-500 dark:text-gray-400">{t('myGroups.card.assistants')}:</span>
                         <span className="text-gray-900 dark:text-white">
                           {group.assistants.map((a) => a.firstName).join(', ')}
                         </span>
@@ -264,7 +275,7 @@ export function MyGroupsPage() {
                     <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                     </svg>
-                    Training Schedule
+                    {t('myGroups.card.openSchedule')}
                   </button>
                 </div>
               </Card>
@@ -277,7 +288,7 @@ export function MyGroupsPage() {
       <Modal
         isOpen={!!selectedGroup}
         onClose={closeModal}
-        title={`Training Schedule - ${selectedGroup?.name}`}
+        title={t('myGroups.schedule.title', { name: selectedGroup?.name ?? '' })}
         size="lg"
       >
         {scheduleLoading ? (
@@ -289,19 +300,21 @@ export function MyGroupsPage() {
             {/* Weekly Schedule */}
             <div>
               <div className="flex items-center justify-between mb-4">
-                <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider">Weekly Schedule</h3>
+                <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider">
+                  {t('myGroups.schedule.weeklyTitle')}
+                </h3>
                 <button
                   onClick={addScheduleItem}
                   disabled={scheduleItems.length >= 7}
                   className="text-sm text-green-600 dark:text-green-400 hover:text-green-700 dark:hover:text-green-300 disabled:text-gray-400 dark:disabled:text-gray-500 font-medium"
                 >
-                  + Add Day
+                  {t('myGroups.schedule.addDay')}
                 </button>
               </div>
 
               {scheduleItems.length === 0 ? (
                 <p className="text-gray-500 dark:text-gray-400 text-sm py-6 text-center bg-gray-50 dark:bg-gray-800 rounded-xl">
-                  No schedule defined. Click "Add Day" to create one.
+                  {t('myGroups.schedule.emptySchedule')}
                 </p>
               ) : (
                 <div className="space-y-3">
@@ -327,7 +340,7 @@ export function MyGroupsPage() {
                                 scheduleItems.some((s, i) => i !== index && s.dayOfWeek === day)
                               }
                             >
-                              {DAY_NAMES[day]}
+                              {dayNames[day]}
                             </option>
                           ))}
                         </select>
@@ -342,17 +355,17 @@ export function MyGroupsPage() {
                           onChange={(e) => updateScheduleItem(index, 'durationMinutes', Number(e.target.value))}
                           className="px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 dark:bg-gray-700 dark:text-white"
                         >
-                          <option value={60}>1h</option>
-                          <option value={75}>1h 15m</option>
-                          <option value={90}>1h 30m</option>
-                          <option value={105}>1h 45m</option>
-                          <option value={120}>2h</option>
+                          <option value={60}>{t('myGroups.schedule.duration.h1')}</option>
+                          <option value={75}>{t('myGroups.schedule.duration.h1_15')}</option>
+                          <option value={90}>{t('myGroups.schedule.duration.h1_30')}</option>
+                          <option value={105}>{t('myGroups.schedule.duration.h1_45')}</option>
+                          <option value={120}>{t('myGroups.schedule.duration.h2')}</option>
                         </select>
                         <input
                           type="text"
                           value={item.location}
                           onChange={(e) => updateScheduleItem(index, 'location', e.target.value)}
-                          placeholder="Location"
+                          placeholder={t('myGroups.schedule.locationPlaceholder')}
                           className="flex-1 px-3 py-2 border border-gray-200 dark:border-gray-700 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 dark:bg-gray-700 dark:text-white"
                         />
                         <button
@@ -371,10 +384,14 @@ export function MyGroupsPage() {
 
             {/* Date Range */}
             <div className="border-t border-gray-200 dark:border-gray-700 pt-6">
-              <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-4">Apply to Period</h3>
+              <h3 className="text-sm font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider mb-4">
+                {t('myGroups.schedule.applyTitle')}
+              </h3>
               <div className="grid grid-cols-2 gap-4 mb-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">From</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    {t('myGroups.schedule.from')}
+                  </label>
                   <input
                     type="date"
                     value={applyDates.fromDate}
@@ -386,7 +403,9 @@ export function MyGroupsPage() {
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">To</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    {t('myGroups.schedule.to')}
+                  </label>
                   <input
                     type="date"
                     value={applyDates.toDate}
@@ -400,14 +419,16 @@ export function MyGroupsPage() {
                 </div>
               </div>
               <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Default Topic (optional)</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  {t('myGroups.schedule.defaultTopicLabel')}
+                </label>
                 <input
                   type="text"
                   value={applyDates.defaultTopic}
                   onChange={(e) =>
                     setApplyDates((prev) => ({ ...prev, defaultTopic: e.target.value }))
                   }
-                  placeholder="e.g., Technical training"
+                  placeholder={t('myGroups.schedule.defaultTopicPlaceholder')}
                   className="w-full px-3 py-2.5 border border-gray-200 dark:border-gray-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 dark:bg-gray-800 dark:text-white"
                 />
               </div>
@@ -415,27 +436,35 @@ export function MyGroupsPage() {
               {/* Preview info */}
               {previewLoading && (
                 <div className="mb-4 p-4 bg-gray-50 dark:bg-gray-800 rounded-xl text-sm text-gray-500 dark:text-gray-400">
-                  Loading preview...
+                  {t('myGroups.schedule.previewLoading')}
                 </div>
               )}
               {preview && !previewLoading && (
                 <div className="mb-4 p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 text-amber-700 dark:text-amber-400 rounded-xl text-sm">
                   {preview.total > 0 ? (
                     <>
-                      This will delete <strong>{preview.total}</strong> existing training{preview.total !== 1 ? 's' : ''}
+                      {preview.total === 1
+                        ? t('myGroups.schedule.previewDeleteOne', { count: preview.total })
+                        : t('myGroups.schedule.previewDeleteMany', { count: preview.total })}
                       {preview.withAttendance > 0 && (
-                        <> (<strong>{preview.withAttendance}</strong> with attendance data)</>
+                        <>
+                          {' '}
+                          {t('myGroups.schedule.previewWithAttendance', { count: preview.withAttendance })}
+                        </>
                       )}
                     </>
                   ) : (
-                    'No existing trainings in this period'
+                    t('myGroups.schedule.previewNone')
                   )}
                 </div>
               )}
 
               {applyResult && (
                 <div className="mb-4 p-4 bg-green-50 dark:bg-green-900/30 border border-green-200 dark:border-green-700 text-green-700 dark:text-green-400 rounded-xl text-sm">
-                  Deleted {applyResult.deleted} trainings, created {applyResult.created} trainings
+                  {t('myGroups.schedule.result', {
+                    deleted: applyResult.deleted,
+                    created: applyResult.created,
+                  })}
                 </div>
               )}
 
@@ -444,7 +473,7 @@ export function MyGroupsPage() {
                 className="w-full"
                 disabled={applying || scheduleItems.length === 0}
               >
-                {applying ? 'Applying...' : 'Apply Schedule'}
+                {applying ? t('myGroups.schedule.applying') : t('myGroups.schedule.applyAction')}
               </Button>
             </div>
 
@@ -461,19 +490,25 @@ export function MyGroupsPage() {
       <Modal
         isOpen={showConfirmModal}
         onClose={() => setShowConfirmModal(false)}
-        title="Confirm Schedule Application"
+        title={t('myGroups.schedule.confirmTitle')}
         size="sm"
       >
         <div className="space-y-4">
           <p className="text-gray-700 dark:text-gray-300">
-            All trainings from <strong>{applyDates.fromDate}</strong> to <strong>{applyDates.toDate}</strong> will be deleted and replaced with the new schedule.
+            {t('myGroups.schedule.confirmMessage', { from: applyDates.fromDate, to: applyDates.toDate })}
           </p>
           {preview && preview.total > 0 && (
             <p className="text-amber-600 dark:text-amber-400">
-              This will remove {preview.total} training{preview.total !== 1 ? 's' : ''}
+              {preview.total === 1
+                ? t('myGroups.schedule.confirmWarningOne', { count: preview.total })
+                : t('myGroups.schedule.confirmWarningMany', { count: preview.total })}
               {preview.withAttendance > 0 && (
-                <> ({preview.withAttendance} with attendance data)</>
-              )}.
+                <>
+                  {' '}
+                  {t('myGroups.schedule.confirmWithAttendance', { count: preview.withAttendance })}
+                </>
+              )}
+              .
             </p>
           )}
           <div className="flex gap-3 pt-2">
@@ -481,10 +516,10 @@ export function MyGroupsPage() {
               onClick={() => setShowConfirmModal(false)}
               className="flex-1 px-4 py-2.5 border border-gray-300 dark:border-gray-600 text-gray-700 dark:text-gray-300 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800 font-medium transition-colors"
             >
-              Cancel
+              {t('common.cancel')}
             </button>
             <Button onClick={handleApplySchedule} className="flex-1">
-              Confirm
+              {t('myGroups.schedule.confirm')}
             </Button>
           </div>
         </div>

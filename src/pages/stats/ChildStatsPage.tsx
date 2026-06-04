@@ -1,24 +1,19 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import {
   statsApi,
   type ChildrenStats,
   type StatsPeriod,
 } from '../../api/stats';
 import { evaluationsApi, type RatingStats } from '../../api/evaluations';
-import { objectivesApi, objectiveMetricLabels, type Objective } from '../../api/objectives';
+import { objectivesApi, type Objective } from '../../api/objectives';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { PageContent } from '../../components/layout/PageContent';
 import { PlayerStatsView } from '../../components/PlayerStatsView';
 import { Badge, Card, CardContent, CardHeader, CardTitle, EmptyState } from '../../components/ui';
-
-const PERIOD_OPTIONS: { value: StatsPeriod; label: string }[] = [
-  { value: 'all_time', label: 'All Time' },
-  { value: 'this_season', label: 'This Season' },
-  { value: 'this_year', label: 'This Year' },
-  { value: 'this_month', label: 'This Month' },
-];
+import { useI18n } from '../../contexts/I18nContext';
 
 export function ChildStatsPage() {
+  const { t } = useI18n();
   const [data, setData] = useState<ChildrenStats | null>(null);
   const [ratingStats, setRatingStats] = useState<RatingStats | null>(null);
   const [objectives, setObjectives] = useState<Objective[]>([]);
@@ -29,6 +24,16 @@ export function ChildStatsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
 
+  const periodOptions = useMemo(
+    () => ([
+      { value: 'all_time', label: t('stats.period.labels.all_time') },
+      { value: 'this_season', label: t('stats.period.labels.this_season') },
+      { value: 'this_year', label: t('stats.period.labels.this_year') },
+      { value: 'this_month', label: t('stats.period.labels.this_month') },
+    ]),
+    [t]
+  );
+
   useEffect(() => {
     const loadChildrenInfo = async () => {
       setIsLoading(true);
@@ -38,18 +43,18 @@ export function ChildStatsPage() {
         setData(result);
 
         const childId = selectedChildId || result.children[0]?.id;
-        if (!selectedChildId && result.children.length > 0) {
-          setSelectedChildId(childId);
+        if (result.children.length > 0) {
+          setSelectedChildId((prev) => prev || childId);
         }
       } catch {
-        setError('Failed to load statistics');
+        setError(t('stats.errors.loadFailed'));
       } finally {
         setIsLoading(false);
       }
     };
 
     loadChildrenInfo();
-  }, [period]);
+  }, [period, t]);
 
   useEffect(() => {
     const loadstats = async () => {
@@ -72,11 +77,11 @@ export function ChildStatsPage() {
           setObjectives(objectiveItems);
         }
       } catch {
-        setError('Failed to load statistics');
+        setError(t('stats.errors.loadFailed'));
       }
     };
     loadstats();
-  }, [selectedChildId, period, data]);
+  }, [selectedChildId, period, data, t]);
 
   const children = data?.children || [];
   const currentChild = data?.children.find((c) => c.id === selectedChildId);
@@ -90,8 +95,8 @@ export function ChildStatsPage() {
   return (
     <>
       <PageHeader
-        title="Children Statistics"
-        subtitle="Performance analytics for your children"
+        title={t('stats.children.title')}
+        subtitle={t('stats.children.subtitle')}
         actions={
           <div className="flex items-center gap-3">
             {children.length > 1 && (
@@ -112,7 +117,7 @@ export function ChildStatsPage() {
               onChange={(e) => setPeriod(e.target.value as StatsPeriod)}
               className="px-4 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 dark:text-white"
             >
-              {PERIOD_OPTIONS.map((option) => (
+              {periodOptions.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
                 </option>
@@ -135,8 +140,8 @@ export function ChildStatsPage() {
           <Card>
             <EmptyState
               icon={<NoChildrenIcon />}
-              title="No children linked"
-              description="No children are linked to your account yet. Contact an administrator to link your children."
+              title={t('stats.children.emptyTitle')}
+              description={t('stats.children.emptyDescription')}
             />
           </Card>
         ) : currentChild?.stats ? (
@@ -152,12 +157,12 @@ export function ChildStatsPage() {
 
             <Card>
               <CardHeader>
-                <CardTitle>Child Objectives</CardTitle>
+                <CardTitle>{t('stats.children.objectivesTitle')}</CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
                 {objectives.length === 0 ? (
                   <p className="text-sm text-gray-500 dark:text-gray-400">
-                    No objectives assigned yet.
+                    {t('stats.children.noObjectives')}
                   </p>
                 ) : (
                   objectives.map((objective) => (
@@ -169,11 +174,11 @@ export function ChildStatsPage() {
                         <div>
                           <p className="font-medium text-gray-900 dark:text-white">{objective.title}</p>
                           <p className="text-sm text-gray-500 dark:text-gray-400">
-                            {objectiveMetricLabels[objective.metric]}: {objective.currentValue.toFixed(2)} / {objective.targetValue.toFixed(2)}
+                            {t(`objectives.metrics.${objective.metric}`)}: {objective.currentValue.toFixed(2)} / {objective.targetValue.toFixed(2)}
                           </p>
                         </div>
                         <Badge variant={objective.status === 'achieved' ? 'success' : 'info'}>
-                          {objective.status.toUpperCase()}
+                          {t(`objectives.status.${objective.status}`)}
                         </Badge>
                       </div>
                       <div className="mt-3 h-2 rounded-full bg-gray-100 dark:bg-gray-800 overflow-hidden">

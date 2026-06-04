@@ -415,7 +415,7 @@ export function DashboardPage() {
             <div className="absolute right-0 top-0 w-64 h-64 bg-white/10 rounded-full -translate-y-1/2 translate-x-1/2" />
             <div className="absolute right-20 bottom-0 w-32 h-32 bg-white/10 rounded-full translate-y-1/2" />
             <div className="relative">
-              <h2 className="text-2xl font-bold mb-2">Next Event</h2>
+              <h2 className="text-2xl font-bold mb-2">{t('dashboard.nextEvent')}</h2>
               <p className="text-green-100 mb-4">
                 {t('dashboard.nextEventLabel', {
                   type: upcomingEvent.type === 'training' ? t('dashboard.training') : t('dashboard.match'),

@@ -13,11 +13,13 @@ import {
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { EditUserModal } from '../../components/EditUserModal';
 import { EmptyState, emptyStateIcons } from '../../components/EmptyState';
+import { useI18n } from '../../contexts/I18nContext';
 
 type TabType = 'coaches' | 'players' | 'parents';
 
 export function UserListPage() {
   const navigate = useNavigate();
+  const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<TabType>('coaches');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
@@ -74,7 +76,7 @@ export function UserListPage() {
         setParents(data);
       }
     } catch {
-      setError('Failed to load data');
+      setError(t('userList.errors.loadFailed'));
     } finally {
       setIsLoading(false);
     }
@@ -82,7 +84,7 @@ export function UserListPage() {
 
   useEffect(() => {
     loadData(activeTab);
-  }, [activeTab]);
+  }, [activeTab, t]);
 
   const handleDelete = async () => {
     try {
@@ -98,7 +100,7 @@ export function UserListPage() {
       }
       setDeleteDialog((prev) => ({ ...prev, isOpen: false }));
     } catch {
-      setError('Failed to delete user');
+      setError(t('userList.errors.deleteFailed'));
       setDeleteDialog((prev) => ({ ...prev, isOpen: false }));
     }
   };
@@ -199,7 +201,7 @@ export function UserListPage() {
         prev.map((p) => (p.id === playerId ? { ...p, parent: null } : p))
       );
     } catch {
-      setError('Failed to unlink child from parent');
+      setError(t('userList.errors.unlinkFailed'));
     }
   };
 
@@ -230,9 +232,9 @@ export function UserListPage() {
   }, [players, linkChildModal.parent, modalFilterName, modalFilterYear, modalFilterGroupId, modalFilterNoParent]);
 
   const tabLabels: Record<TabType, string> = {
-    coaches: 'Coaches',
-    players: 'Players',
-    parents: 'Parents',
+    coaches: t('userList.tabs.coaches'),
+    players: t('userList.tabs.players'),
+    parents: t('userList.tabs.parents'),
   };
 
   const filterByName = <T extends { firstName: string; lastName: string }>(items: T[]) => {
@@ -254,19 +256,19 @@ export function UserListPage() {
     <div className="min-h-screen bg-gray-100 dark:bg-gray-950">
       <header className="bg-white dark:bg-gray-900 shadow">
         <div className="max-w-6xl mx-auto px-4 py-4 flex justify-between items-center">
-          <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-gray-100">User List</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-gray-100">{t('userList.title')}</h1>
           <div className="flex gap-3">
             <button
               onClick={() => navigate('/admin/users')}
               className="text-green-600 dark:text-green-400 hover:text-green-700 font-medium"
             >
-              + Create User
+              + {t('userList.actions.createUser')}
             </button>
             <button
               onClick={() => navigate('/dashboard')}
               className="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-100"
             >
-              Back to Dashboard
+              {t('userList.actions.backToDashboard')}
             </button>
           </div>
         </div>
@@ -316,7 +318,7 @@ export function UserListPage() {
               </svg>
               <input
                 type="text"
-                placeholder="Search by name..."
+                placeholder={t('userList.search.placeholder')}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full pl-10 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 dark:bg-gray-800 dark:text-gray-100"
@@ -351,15 +353,15 @@ export function UserListPage() {
                   coaches.length === 0 ? (
                     <EmptyState
                       icon={emptyStateIcons.users}
-                      title="No coaches registered"
-                      description="Add your first coach to get started with team management."
-                      action={{ label: 'Create Coach', to: '/admin/users' }}
+                      title={t('userList.empty.coaches.noneTitle')}
+                      description={t('userList.empty.coaches.noneDescription')}
+                      action={{ label: t('userList.empty.coaches.actionLabel'), to: '/admin/users' }}
                     />
                   ) : (
                     <EmptyState
                       icon={emptyStateIcons.search}
-                      title="No coaches found"
-                      description="No coaches match your search. Try a different keyword."
+                      title={t('userList.empty.coaches.noResultsTitle')}
+                      description={t('userList.empty.coaches.noResultsDescription')}
                       compact
                     />
                   )
@@ -383,13 +385,17 @@ export function UserListPage() {
                       </div>
                       <div className="flex items-center gap-4">
                         <div className="text-right text-sm">
-                          <p className="text-gray-600 dark:text-gray-400">License: {coach.licenseLevel}</p>
-                          <p className="text-gray-500 dark:text-gray-400">{coach.experienceYears} years exp.</p>
+                          <p className="text-gray-600 dark:text-gray-400">
+                            {t('userList.coaches.license', { license: coach.licenseLevel })}
+                          </p>
+                          <p className="text-gray-500 dark:text-gray-400">
+                            {t('userList.coaches.experience', { years: coach.experienceYears })}
+                          </p>
                         </div>
                         <button
                           onClick={() => openEditModal('coaches', coach)}
                           className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-lg transition-colors"
-                          title="Edit coach"
+                          title={t('userList.actions.editCoach')}
                         >
                           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
@@ -398,7 +404,7 @@ export function UserListPage() {
                         <button
                           onClick={() => openDeleteDialog('coaches', coach.id, `${coach.firstName} ${coach.lastName}`)}
                           className="p-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
-                          title="Delete coach"
+                          title={t('userList.actions.deleteCoach')}
                         >
                           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -414,15 +420,15 @@ export function UserListPage() {
                   players.length === 0 ? (
                     <EmptyState
                       icon={emptyStateIcons.users}
-                      title="No players registered"
-                      description="Add your first player to start building your roster."
-                      action={{ label: 'Create Player', to: '/admin/users' }}
+                      title={t('userList.empty.players.noneTitle')}
+                      description={t('userList.empty.players.noneDescription')}
+                      action={{ label: t('userList.empty.players.actionLabel'), to: '/admin/users' }}
                     />
                   ) : (
                     <EmptyState
                       icon={emptyStateIcons.search}
-                      title="No players found"
-                      description="No players match your search. Try a different keyword."
+                      title={t('userList.empty.players.noResultsTitle')}
+                      description={t('userList.empty.players.noResultsDescription')}
                       compact
                     />
                   )
@@ -455,7 +461,7 @@ export function UserListPage() {
                         <button
                           onClick={() => openEditModal('players', player)}
                           className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-lg transition-colors"
-                          title="Edit player"
+                          title={t('userList.actions.editPlayer')}
                         >
                           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
@@ -464,7 +470,7 @@ export function UserListPage() {
                         <button
                           onClick={() => openDeleteDialog('players', player.id, `${player.firstName} ${player.lastName}`)}
                           className="p-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
-                          title="Delete player"
+                          title={t('userList.actions.deletePlayer')}
                         >
                           <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -480,15 +486,15 @@ export function UserListPage() {
                   parents.length === 0 ? (
                     <EmptyState
                       icon={emptyStateIcons.users}
-                      title="No parents registered"
-                      description="Add parent accounts to give them access to their children's activities."
-                      action={{ label: 'Create Parent', to: '/admin/users' }}
+                      title={t('userList.empty.parents.noneTitle')}
+                      description={t('userList.empty.parents.noneDescription')}
+                      action={{ label: t('userList.empty.parents.actionLabel'), to: '/admin/users' }}
                     />
                   ) : (
                     <EmptyState
                       icon={emptyStateIcons.search}
-                      title="No parents found"
-                      description="No parents match your search. Try a different keyword."
+                      title={t('userList.empty.parents.noResultsTitle')}
+                      description={t('userList.empty.parents.noResultsDescription')}
                       compact
                     />
                   )
@@ -515,7 +521,7 @@ export function UserListPage() {
                           <button
                             onClick={() => openLinkChildModal(parent)}
                             className="p-2 text-green-600 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/30 rounded-lg transition-colors"
-                            title="Link child"
+                            title={t('userList.actions.linkChild')}
                           >
                             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
@@ -524,7 +530,7 @@ export function UserListPage() {
                           <button
                             onClick={() => openEditModal('parents', parent)}
                             className="p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/30 rounded-lg transition-colors"
-                            title="Edit parent"
+                            title={t('userList.actions.editParent')}
                           >
                             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
@@ -533,7 +539,7 @@ export function UserListPage() {
                           <button
                             onClick={() => openDeleteDialog('parents', parent.id, `${parent.firstName} ${parent.lastName}`)}
                             className="p-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors"
-                            title="Delete parent"
+                            title={t('userList.actions.deleteParent')}
                           >
                             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
@@ -543,7 +549,9 @@ export function UserListPage() {
                       </div>
                       {parent.children.length > 0 && (
                         <div className="mt-3 ml-13 pl-10 border-l-2 border-gray-100 dark:border-gray-800">
-                          <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">Linked children:</p>
+                          <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">
+                            {t('userList.parents.linkedChildren')}
+                          </p>
                           <div className="flex flex-wrap gap-2">
                             {parent.children.map((child) => (
                               <span
@@ -554,7 +562,7 @@ export function UserListPage() {
                                 <button
                                   onClick={() => handleUnlinkChild(parent.id, child.id)}
                                   className="ml-1 p-0.5 hover:bg-green-100 dark:hover:bg-green-900/50 rounded-full"
-                                  title="Unlink child"
+                                  title={t('userList.actions.unlinkChild')}
                                 >
                                   <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -575,10 +583,10 @@ export function UserListPage() {
 
       <ConfirmDialog
         isOpen={deleteDialog.isOpen}
-        title="Delete User"
-        message={`Are you sure you want to delete "${deleteDialog.name}"?\n\nThis action cannot be undone.`}
-        confirmLabel="Delete"
-        cancelLabel="Cancel"
+        title={t('userList.delete.title')}
+        message={t('userList.delete.message', { name: deleteDialog.name })}
+        confirmLabel={t('common.delete')}
+        cancelLabel={t('common.cancel')}
         variant="danger"
         onConfirm={handleDelete}
         onCancel={() => setDeleteDialog((prev) => ({ ...prev, isOpen: false }))}
@@ -589,10 +597,12 @@ export function UserListPage() {
           <div className="bg-white dark:bg-gray-900 rounded-xl shadow-xl max-w-lg w-full mx-4 max-h-[85vh] flex flex-col">
             <div className="p-6 border-b border-gray-200 dark:border-gray-700">
               <h2 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-gray-100">
-                Link Child to {linkChildModal.parent.firstName} {linkChildModal.parent.lastName}
+                {t('userList.linkChild.title', {
+                  name: `${linkChildModal.parent.firstName} ${linkChildModal.parent.lastName}`,
+                })}
               </h2>
               <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
-                Select a player to link as a child
+                {t('userList.linkChild.subtitle')}
               </p>
             </div>
 
@@ -600,7 +610,7 @@ export function UserListPage() {
               <div className="grid grid-cols-3 gap-2">
                 <input
                   type="text"
-                  placeholder="Search by name..."
+                  placeholder={t('userList.search.placeholder')}
                   value={modalFilterName}
                   onChange={(e) => setModalFilterName(e.target.value)}
                   className="col-span-3 sm:col-span-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 text-sm dark:bg-gray-800 dark:text-gray-100"
@@ -610,7 +620,7 @@ export function UserListPage() {
                   onChange={(e) => setModalFilterYear(e.target.value)}
                   className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 text-sm dark:bg-gray-800 dark:text-gray-100"
                 >
-                  <option value="">All years</option>
+                  <option value="">{t('userList.linkChild.allYears')}</option>
                   {birthYears.map((year) => (
                     <option key={year} value={year.toString()}>
                       {year}
@@ -622,7 +632,7 @@ export function UserListPage() {
                   onChange={(e) => setModalFilterGroupId(e.target.value)}
                   className="px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-green-500 text-sm dark:bg-gray-800 dark:text-gray-100"
                 >
-                  <option value="">All groups</option>
+                  <option value="">{t('userList.linkChild.allGroups')}</option>
                   {groups.map((group) => (
                     <option key={group.id} value={group.id}>
                       {group.name}
@@ -638,7 +648,7 @@ export function UserListPage() {
                   className="w-4 h-4 text-green-600 border-gray-300 dark:border-gray-600 rounded focus:ring-green-500"
                 />
                 <span className="text-sm text-gray-700 dark:text-gray-300">
-                  Only players without a parent
+                  {t('userList.linkChild.onlyWithoutParent')}
                 </span>
               </label>
             </div>
@@ -646,7 +656,7 @@ export function UserListPage() {
             <div className="flex-1 overflow-y-auto p-4">
               {modalFilteredPlayers.length === 0 ? (
                 <div className="py-8 text-center text-gray-500 dark:text-gray-400">
-                  No available players to link
+                  {t('userList.linkChild.empty')}
                 </div>
               ) : (
                 <div className="space-y-2">
@@ -672,7 +682,7 @@ export function UserListPage() {
                           </p>
                           {player.parent && (
                             <span className="px-2 py-0.5 text-xs font-medium bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 rounded">
-                              Has parent
+                              {t('userList.linkChild.hasParent')}
                             </span>
                           )}
                         </div>
@@ -682,7 +692,9 @@ export function UserListPage() {
                         </p>
                         {player.parent && (
                           <p className="text-xs text-amber-600 dark:text-amber-400 mt-0.5">
-                            Current: {player.parent.firstName} {player.parent.lastName}
+                            {t('userList.linkChild.currentParent', {
+                              name: `${player.parent.firstName} ${player.parent.lastName}`,
+                            })}
                           </p>
                         )}
                       </div>
@@ -697,7 +709,7 @@ export function UserListPage() {
                 onClick={closeLinkChildModal}
                 className="w-full px-4 py-2 text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-lg transition-colors"
               >
-                Cancel
+                {t('common.cancel')}
               </button>
             </div>
           </div>
@@ -706,10 +718,13 @@ export function UserListPage() {
 
       <ConfirmDialog
         isOpen={reassignDialog.isOpen}
-        title="Reassign Player"
-        message={`${reassignDialog.playerName} is already linked to "${reassignDialog.currentParentName}".\n\nDo you want to reassign this player to the new parent?`}
-        confirmLabel="Reassign"
-        cancelLabel="Cancel"
+        title={t('userList.reassign.title')}
+        message={t('userList.reassign.message', {
+          player: reassignDialog.playerName,
+          parent: reassignDialog.currentParentName,
+        })}
+        confirmLabel={t('userList.reassign.confirm')}
+        cancelLabel={t('common.cancel')}
         variant="warning"
         onConfirm={handleConfirmReassign}
         onCancel={() => setReassignDialog({ isOpen: false, playerId: '', playerName: '', currentParentName: '' })}

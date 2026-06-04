@@ -570,7 +570,7 @@ export function SquadBuilderPage() {
             <div className="bg-white dark:bg-gray-900 rounded-xl shadow-xl max-w-md w-full mx-4 p-6 max-h-[80vh] overflow-hidden flex flex-col">
               <div className="flex justify-between items-center mb-4">
                 <h2 className="text-lg font-semibold tracking-tight text-gray-900 dark:text-gray-100">
-                  {t('squadBuilder.selectPlayerFor', { role: positions.find((p) => p.id === selectedPositionId)?.role })}
+                  {t('squadBuilder.selectPlayerFor', { role: positions.find((p) => p.id === selectedPositionId)?.role ?? '' })}
                 </h2>
                 <button
                   onClick={() => setSelectedPositionId(null)}

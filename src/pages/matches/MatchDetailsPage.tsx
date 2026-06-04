@@ -481,7 +481,7 @@ export function MatchDetailsPage() {
                     <span className="text-6xl font-bold text-white/70">{theirGoals}</span>
                   </div>
                 ) : (
-                  <div className="text-4xl font-bold text-white/50">VS</div>
+                  <div className="text-4xl font-bold text-white/50">{t('matchDetails.vs')}</div>
                 )}
                 {canEdit && (
                   <button

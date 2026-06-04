@@ -6,6 +6,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { PlayerSelector } from '../../components/PlayerSelector';
 import { useUserForm, type UserType } from '../../hooks/useUserForm';
 import { usePlayerSelector } from '../../hooks/usePlayerSelector';
+import { useI18n } from '../../contexts/I18nContext';
 import {
   usersApi,
   type CoachInfo,
@@ -32,12 +33,6 @@ interface UnifiedUser {
   originalData: CoachInfo | PlayerInfo | ParentFullInfo;
 }
 
-const USER_TYPE_LABELS: Record<UserType, string> = {
-  coach: 'Coach',
-  player: 'Player',
-  parent: 'Parent',
-};
-
 const ROLE_COLORS: Record<string, string> = {
   coach: 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400',
   player: 'bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400',
@@ -51,6 +46,7 @@ const AVATAR_COLORS: Record<string, string> = {
 };
 
 export function UserManagementPage() {
+  const { t } = useI18n();
   const [coaches, setCoaches] = useState<CoachInfo[]>([]);
   const [players, setPlayers] = useState<PlayerInfo[]>([]);
   const [parents, setParents] = useState<ParentFullInfo[]>([]);
@@ -79,6 +75,11 @@ export function UserManagementPage() {
   } = useUserForm();
 
   const playerSelector = usePlayerSelector(form.userType === 'parent');
+  const userTypeLabels: Record<UserType, string> = {
+    coach: t('roles.coach'),
+    player: t('roles.player'),
+    parent: t('roles.parent'),
+  };
 
   const fetchUsers = useCallback(async () => {
     setIsLoading(true);
@@ -112,7 +113,7 @@ export function UserManagementPage() {
         lastName: coach.lastName,
         email: coach.user.email,
         role: 'coach',
-        subtitle: `${coach.licenseLevel} License`,
+        subtitle: t('userManagement.userSubtitle.coach', { license: coach.licenseLevel }),
         group: '-',
         originalData: coach,
       });
@@ -139,14 +140,16 @@ export function UserManagementPage() {
         lastName: parent.lastName,
         email: parent.user.email,
         role: 'parent',
-        subtitle: childrenNames ? `Parent of ${childrenNames}` : 'No linked children',
+        subtitle: childrenNames
+          ? t('userManagement.userSubtitle.parentWithChildren', { children: childrenNames })
+          : t('userManagement.userSubtitle.parentNoChildren'),
         group: '-',
         originalData: parent,
       });
     });
 
     return users;
-  }, [coaches, players, parents]);
+  }, [coaches, players, parents, t]);
 
   const filteredUsers = useMemo(() => {
     return unifiedUsers.filter((user) => {
@@ -181,25 +184,27 @@ export function UserManagementPage() {
       e.preventDefault();
 
       if (!isPasswordValid(form.password)) {
-        setError('Password does not meet requirements');
+        setError(t('userManagement.errors.passwordRequirements'));
         return;
       }
 
       setLoading(true);
 
       try {
+        const fullName = `${form.firstName} ${form.lastName}`;
         if (form.userType === 'coach') {
           await usersApi.createCoach(getCoachData());
-          setSuccess(`Coach ${form.firstName} ${form.lastName} created successfully!`);
+          setSuccess(t('userManagement.success.coachCreated', { name: fullName }));
         } else if (form.userType === 'player') {
           await usersApi.createPlayer(getPlayerData());
-          setSuccess(`Player ${form.firstName} ${form.lastName} created successfully!`);
+          setSuccess(t('userManagement.success.playerCreated', { name: fullName }));
         } else {
           await usersApi.createParent(getParentData(playerSelector.selectedIds));
           const childrenCount = playerSelector.selectedIds.length;
           setSuccess(
-            `Parent ${form.firstName} ${form.lastName} created successfully!` +
-              (childrenCount > 0 ? ` Linked to ${childrenCount} player(s).` : '')
+            childrenCount > 0
+              ? t('userManagement.success.parentCreatedWithChildren', { name: fullName, count: childrenCount })
+              : t('userManagement.success.parentCreated', { name: fullName })
           );
         }
         resetForm();
@@ -208,12 +213,12 @@ export function UserManagementPage() {
         fetchUsers();
       } catch (err: unknown) {
         const error = err as { response?: { data?: { message?: string } } };
-        setError(error.response?.data?.message || 'Failed to create user');
+        setError(error.response?.data?.message || t('userManagement.errors.createFailed'));
       } finally {
         setLoading(false);
       }
     },
-    [form, playerSelector, getCoachData, getPlayerData, getParentData, resetForm, setLoading, setError, setSuccess, fetchUsers]
+    [form, playerSelector, getCoachData, getPlayerData, getParentData, resetForm, setLoading, setError, setSuccess, fetchUsers, t]
   );
 
   const handleEdit = (user: UnifiedUser) => {
@@ -250,14 +255,14 @@ export function UserManagementPage() {
   return (
     <>
       <PageHeader
-        title="Users"
-        subtitle="System user management"
+        title={t('userManagement.title')}
+        subtitle={t('userManagement.subtitle')}
         actions={
           <Button onClick={openCreateModal}>
             <svg className="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
             </svg>
-            New User
+            {t('userManagement.actions.newUser')}
           </Button>
         }
       />
@@ -274,7 +279,7 @@ export function UserManagementPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold text-gray-900 dark:text-white">{stats.total}</p>
-                <p className="text-sm text-gray-500 dark:text-gray-400">Total Users</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">{t('userManagement.stats.totalUsers')}</p>
               </div>
             </div>
           </Card>
@@ -288,7 +293,7 @@ export function UserManagementPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold text-gray-900 dark:text-white">{stats.coaches}</p>
-                <p className="text-sm text-gray-500 dark:text-gray-400">Coaches</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">{t('userManagement.stats.coaches')}</p>
               </div>
             </div>
           </Card>
@@ -302,7 +307,7 @@ export function UserManagementPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold text-gray-900 dark:text-white">{stats.players}</p>
-                <p className="text-sm text-gray-500 dark:text-gray-400">Players</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">{t('userManagement.stats.players')}</p>
               </div>
             </div>
           </Card>
@@ -316,7 +321,7 @@ export function UserManagementPage() {
               </div>
               <div>
                 <p className="text-2xl font-bold text-gray-900 dark:text-white">{stats.parents}</p>
-                <p className="text-sm text-gray-500 dark:text-gray-400">Parents</p>
+                <p className="text-sm text-gray-500 dark:text-gray-400">{t('userManagement.stats.parents')}</p>
               </div>
             </div>
           </Card>
@@ -329,7 +334,7 @@ export function UserManagementPage() {
               <div className="relative">
                 <input
                   type="text"
-                  placeholder="Search users..."
+                  placeholder={t('userManagement.filters.searchPlaceholder')}
                   value={searchQuery}
                   onChange={(e) => {
                     setSearchQuery(e.target.value);
@@ -355,10 +360,10 @@ export function UserManagementPage() {
               }}
               className="px-4 py-2.5 bg-gray-50 dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 dark:text-white"
             >
-              <option value="">All Roles</option>
-              <option value="coach">Coaches</option>
-              <option value="player">Players</option>
-              <option value="parent">Parents</option>
+              <option value="">{t('userManagement.filters.allRoles')}</option>
+              <option value="coach">{t('roles.coach')}</option>
+              <option value="player">{t('roles.player')}</option>
+              <option value="parent">{t('roles.parent')}</option>
             </select>
           </div>
         </Card>
@@ -368,14 +373,14 @@ export function UserManagementPage() {
           {isLoading ? (
             <div className="p-12 text-center">
               <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-green-500 mx-auto"></div>
-              <p className="mt-4 text-gray-500 dark:text-gray-400">Loading users...</p>
+              <p className="mt-4 text-gray-500 dark:text-gray-400">{t('userManagement.loading')}</p>
             </div>
           ) : filteredUsers.length === 0 ? (
             <div className="p-12 text-center">
               <svg className="w-12 h-12 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
               </svg>
-              <p className="text-gray-500 dark:text-gray-400">No users found</p>
+              <p className="text-gray-500 dark:text-gray-400">{t('userManagement.empty')}</p>
             </div>
           ) : (
             <>
@@ -383,11 +388,11 @@ export function UserManagementPage() {
                 <table className="w-full">
                   <thead>
                     <tr className="bg-gray-50 dark:bg-gray-800 border-b border-gray-100 dark:border-gray-700">
-                      <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600 dark:text-gray-300">User</th>
-                      <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600 dark:text-gray-300">Email</th>
-                      <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600 dark:text-gray-300">Role</th>
-                      <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600 dark:text-gray-300">Group</th>
-                      <th className="text-right px-6 py-4 text-sm font-semibold text-gray-600 dark:text-gray-300">Actions</th>
+                      <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600 dark:text-gray-300">{t('userManagement.table.user')}</th>
+                      <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600 dark:text-gray-300">{t('userManagement.table.email')}</th>
+                      <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600 dark:text-gray-300">{t('userManagement.table.role')}</th>
+                      <th className="text-left px-6 py-4 text-sm font-semibold text-gray-600 dark:text-gray-300">{t('userManagement.table.group')}</th>
+                      <th className="text-right px-6 py-4 text-sm font-semibold text-gray-600 dark:text-gray-300">{t('userManagement.table.actions')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -414,7 +419,7 @@ export function UserManagementPage() {
                         <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-300">{user.email}</td>
                         <td className="px-6 py-4">
                           <Badge className={ROLE_COLORS[user.role]}>
-                            {USER_TYPE_LABELS[user.role]}
+                            {userTypeLabels[user.role]}
                           </Badge>
                         </td>
                         <td className="px-6 py-4 text-sm text-gray-600 dark:text-gray-300">{user.group}</td>
@@ -438,8 +443,11 @@ export function UserManagementPage() {
               {totalPages > 1 && (
                 <div className="px-6 py-4 border-t border-gray-100 dark:border-gray-800 flex items-center justify-between">
                   <p className="text-sm text-gray-500 dark:text-gray-400">
-                    Showing {(currentPage - 1) * itemsPerPage + 1}-
-                    {Math.min(currentPage * itemsPerPage, filteredUsers.length)} of {filteredUsers.length} users
+                    {t('userManagement.pagination.showing', {
+                      start: (currentPage - 1) * itemsPerPage + 1,
+                      end: Math.min(currentPage * itemsPerPage, filteredUsers.length),
+                      total: filteredUsers.length,
+                    })}
                   </p>
                   <div className="flex items-center gap-2">
                     <button
@@ -447,7 +455,7 @@ export function UserManagementPage() {
                       disabled={currentPage === 1}
                       className="px-3 py-1.5 text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors disabled:opacity-50"
                     >
-                      Previous
+                      {t('userManagement.pagination.previous')}
                     </button>
                     {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
                       let pageNum: number;
@@ -479,7 +487,7 @@ export function UserManagementPage() {
                       disabled={currentPage === totalPages}
                       className="px-3 py-1.5 text-sm text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors disabled:opacity-50"
                     >
-                      Next
+                      {t('userManagement.pagination.next')}
                     </button>
                   </div>
                 </div>
@@ -490,7 +498,7 @@ export function UserManagementPage() {
       </PageContent>
 
       {/* Create User Modal */}
-      <Modal isOpen={createModalOpen} onClose={() => setCreateModalOpen(false)} title="New User" size="lg">
+      <Modal isOpen={createModalOpen} onClose={() => setCreateModalOpen(false)} title={t('userManagement.modals.newUserTitle')} size="lg">
         <div className="space-y-6">
           {/* User Type Selector */}
           <div className="flex space-x-2">
@@ -505,7 +513,7 @@ export function UserManagementPage() {
                     : 'bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700'
                 }`}
               >
-                {USER_TYPE_LABELS[type]}
+                {userTypeLabels[type]}
               </button>
             ))}
           </div>
@@ -526,7 +534,7 @@ export function UserManagementPage() {
             {/* Common Fields */}
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">First Name *</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('userManagement.form.firstName')}</label>
                 <input
                   type="text"
                   value={form.firstName}
@@ -536,7 +544,7 @@ export function UserManagementPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Last Name *</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('userManagement.form.lastName')}</label>
                 <input
                   type="text"
                   value={form.lastName}
@@ -549,7 +557,7 @@ export function UserManagementPage() {
 
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Email *</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('userManagement.form.email')}</label>
                 <input
                   type="email"
                   value={form.email}
@@ -559,7 +567,7 @@ export function UserManagementPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Password *</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('userManagement.form.password')}</label>
                 <PasswordInput
                   value={form.password}
                   onChange={(value) => updateField('password', value)}
@@ -569,7 +577,7 @@ export function UserManagementPage() {
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Phone Number</label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('userManagement.form.phoneNumber')}</label>
               <input
                 type="tel"
                 value={form.phoneNumber}
@@ -581,10 +589,10 @@ export function UserManagementPage() {
             {/* Coach Fields */}
             {form.userType === 'coach' && (
               <div className="border-t border-gray-200 dark:border-gray-700 pt-4 space-y-4">
-                <h4 className="font-medium text-gray-900 dark:text-white">Coach Details</h4>
+                <h4 className="font-medium text-gray-900 dark:text-white">{t('userManagement.form.coachDetails')}</h4>
                 <div className="grid grid-cols-3 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Date of Birth *</label>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('userManagement.form.dateOfBirth')}</label>
                     <input
                       type="date"
                       value={form.dateOfBirth}
@@ -594,23 +602,23 @@ export function UserManagementPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">License Level *</label>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('userManagement.form.licenseLevel')}</label>
                     <select
                       value={form.licenseLevel}
                       onChange={(e) => updateField('licenseLevel', e.target.value)}
                       required
                       className="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 dark:bg-gray-800 dark:text-white"
                     >
-                      <option value="">Select level</option>
-                      <option value="D">D License</option>
-                      <option value="C">C License</option>
-                      <option value="B">B License</option>
-                      <option value="A">A License</option>
-                      <option value="PRO">PRO License</option>
+                      <option value="">{t('userManagement.form.selectLicenseLevel')}</option>
+                      <option value="D">{t('userManagement.form.licenseOptions.d')}</option>
+                      <option value="C">{t('userManagement.form.licenseOptions.c')}</option>
+                      <option value="B">{t('userManagement.form.licenseOptions.b')}</option>
+                      <option value="A">{t('userManagement.form.licenseOptions.a')}</option>
+                      <option value="PRO">{t('userManagement.form.licenseOptions.pro')}</option>
                     </select>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Experience (years) *</label>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('userManagement.form.experienceYears')}</label>
                     <input
                       type="number"
                       value={form.experienceYears}
@@ -627,10 +635,10 @@ export function UserManagementPage() {
             {/* Player Fields */}
             {form.userType === 'player' && (
               <div className="border-t border-gray-200 dark:border-gray-700 pt-4 space-y-4">
-                <h4 className="font-medium text-gray-900 dark:text-white">Player Details</h4>
+                <h4 className="font-medium text-gray-900 dark:text-white">{t('userManagement.form.playerDetails')}</h4>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Date of Birth *</label>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('userManagement.form.dateOfBirth')}</label>
                     <input
                       type="date"
                       value={form.dateOfBirth}
@@ -640,14 +648,14 @@ export function UserManagementPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Position *</label>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('userManagement.form.position')}</label>
                     <select
                       value={form.position}
                       onChange={(e) => updateField('position', e.target.value as Position)}
                       required
                       className="w-full px-4 py-2.5 border border-gray-200 dark:border-gray-700 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-green-500/20 focus:border-green-500 dark:bg-gray-800 dark:text-white"
                     >
-                      <option value="">Select position</option>
+                      <option value="">{t('userManagement.form.selectPosition')}</option>
                       {POSITIONS.map((pos) => (
                         <option key={pos} value={pos}>
                           {POSITION_LABELS[pos]}
@@ -658,7 +666,7 @@ export function UserManagementPage() {
                 </div>
                 <div className="grid grid-cols-3 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Height (cm) *</label>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('userManagement.form.height')}</label>
                     <input
                       type="number"
                       value={form.height}
@@ -670,7 +678,7 @@ export function UserManagementPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Weight (kg) *</label>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('userManagement.form.weight')}</label>
                     <input
                       type="number"
                       value={form.weight}
@@ -682,7 +690,7 @@ export function UserManagementPage() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Strong Foot *</label>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('userManagement.form.strongFoot')}</label>
                     <select
                       value={form.strongFoot}
                       onChange={(e) => updateField('strongFoot', e.target.value as StrongFoot)}
@@ -703,7 +711,7 @@ export function UserManagementPage() {
             {/* Parent Fields */}
             {form.userType === 'parent' && (
               <div className="border-t border-gray-200 dark:border-gray-700 pt-4">
-                <h4 className="font-medium text-gray-900 dark:text-white mb-4">Link to Players (Children)</h4>
+                <h4 className="font-medium text-gray-900 dark:text-white mb-4">{t('userManagement.form.linkPlayers')}</h4>
                 <PlayerSelector
                   isLoading={playerSelector.isLoading}
                   players={playerSelector.players}
@@ -725,14 +733,14 @@ export function UserManagementPage() {
                 onClick={() => setCreateModalOpen(false)}
                 className="flex-1 px-4 py-2.5 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 font-medium rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
               >
-                Cancel
+                {t('common.cancel')}
               </button>
               <button
                 type="submit"
                 disabled={ui.isLoading}
                 className="flex-1 px-4 py-2.5 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white font-semibold rounded-xl shadow-lg shadow-green-500/30 transition-all disabled:opacity-50"
               >
-                {ui.isLoading ? 'Creating...' : `Create ${USER_TYPE_LABELS[form.userType]}`}
+                {ui.isLoading ? t('userManagement.actions.creating') : t('userManagement.actions.createRole', { role: userTypeLabels[form.userType] })}
               </button>
             </div>
           </form>
@@ -740,7 +748,7 @@ export function UserManagementPage() {
       </Modal>
 
       {/* Edit User Modal */}
-      <Modal isOpen={editModalOpen} onClose={() => setEditModalOpen(false)} title="Edit User" size="md">
+      <Modal isOpen={editModalOpen} onClose={() => setEditModalOpen(false)} title={t('userManagement.modals.editUserTitle')} size="md">
         {selectedUser && (
           <div className="space-y-6">
             <div className="flex items-center gap-4">
@@ -760,22 +768,22 @@ export function UserManagementPage() {
 
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Role</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('userManagement.form.role')}</label>
                 <div className="flex items-center gap-2">
                   <Badge className={ROLE_COLORS[selectedUser.role]}>
-                    {USER_TYPE_LABELS[selectedUser.role]}
+                    {userTypeLabels[selectedUser.role]}
                   </Badge>
                 </div>
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Details</label>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('userManagement.form.details')}</label>
                 <p className="text-sm text-gray-600 dark:text-gray-400">{selectedUser.subtitle}</p>
               </div>
 
               {selectedUser.group !== '-' && (
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Group</label>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{t('userManagement.form.group')}</label>
                   <p className="text-sm text-gray-600 dark:text-gray-400">{selectedUser.group}</p>
                 </div>
               )}
@@ -787,7 +795,7 @@ export function UserManagementPage() {
                 onClick={() => setDeleteConfirmOpen(true)}
                 className="px-4 py-2.5 text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 font-medium rounded-xl transition-colors"
               >
-                Delete
+                {t('common.delete')}
               </button>
               <div className="flex-1"></div>
               <button
@@ -795,7 +803,7 @@ export function UserManagementPage() {
                 onClick={() => setEditModalOpen(false)}
                 className="px-4 py-2.5 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 font-medium rounded-xl hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
               >
-                Close
+                {t('common.close')}
               </button>
             </div>
           </div>
@@ -805,10 +813,10 @@ export function UserManagementPage() {
       {/* Delete Confirm Dialog */}
       <ConfirmDialog
         isOpen={deleteConfirmOpen}
-        title="Delete User"
-        message={`Are you sure you want to delete ${selectedUser?.firstName} ${selectedUser?.lastName}? This action cannot be undone.`}
-        confirmLabel="Delete"
-        cancelLabel="Cancel"
+        title={t('userManagement.delete.title')}
+        message={t('userManagement.delete.message', { name: `${selectedUser?.firstName ?? ''} ${selectedUser?.lastName ?? ''}`.trim() })}
+        confirmLabel={t('common.delete')}
+        cancelLabel={t('common.cancel')}
         variant="danger"
         onConfirm={handleDelete}
         onCancel={() => setDeleteConfirmOpen(false)}
@@ -817,10 +825,13 @@ export function UserManagementPage() {
       {/* Reassign Player Confirm Dialog */}
       <ConfirmDialog
         isOpen={playerSelector.confirmDialog.isOpen}
-        title="Reassign Player"
-        message={`${playerSelector.confirmDialog.playerName} is already linked to "${playerSelector.confirmDialog.parentName}".\n\nDo you want to reassign this player to the new parent?`}
-        confirmLabel="Reassign"
-        cancelLabel="Cancel"
+        title={t('userManagement.reassign.title')}
+        message={t('userManagement.reassign.message', {
+          player: playerSelector.confirmDialog.playerName,
+          parent: playerSelector.confirmDialog.parentName,
+        })}
+        confirmLabel={t('userManagement.reassign.confirm')}
+        cancelLabel={t('common.cancel')}
         variant="warning"
         onConfirm={playerSelector.confirmReassign}
         onCancel={playerSelector.cancelReassign}

@@ -69,7 +69,9 @@ export function ContactsPage() {
             {/* Coaches Section */}
             <Card className="p-6">
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Coaches</h2>
+                <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+                  {t('contacts.sections.coaches')}
+                </h2>
                 {canFilterMyCoaches && contacts && contacts.myCoachIds.length > 0 && (
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input

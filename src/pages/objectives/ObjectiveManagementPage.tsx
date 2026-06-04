@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   objectivesApi,
-  objectiveMetricLabels,
   type CreateGroupObjectiveRequest,
   type CreateObjectiveRequest,
   type Objective,

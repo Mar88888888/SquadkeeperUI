@@ -90,7 +90,7 @@ function CalendarPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [user]);
+  }, [user, t]);
 
   useEffect(() => {
     if (user) {
@@ -107,13 +107,13 @@ function CalendarPage() {
       ? matches.filter((m) => m.group.id === filterGroupId)
       : matches;
 
-    const trainingEvents: CalendarEvent[] = filteredTrainings.map((t) => ({
-      id: t.id,
+    const trainingEvents: CalendarEvent[] = filteredTrainings.map((training) => ({
+      id: training.id,
       type: 'training' as const,
-      title: t.topic || t('calendar.training'),
-      startTime: t.startTime,
-      endTime: getTrainingEndTime(t).toISOString(),
-      group: t.group.name,
+      title: training.topic || t('calendar.training'),
+      startTime: training.startTime,
+      endTime: getTrainingEndTime(training).toISOString(),
+      group: training.group.name,
     }));
 
     const matchEvents: CalendarEvent[] = filteredMatches.map((m) => ({
@@ -128,7 +128,7 @@ function CalendarPage() {
     }));
 
     return [...trainingEvents, ...matchEvents];
-  }, [trainings, matches, filterGroupId]);
+  }, [trainings, matches, filterGroupId, t]);
 
   // Events for selected day
   const selectedDayEvents = useMemo(() => {
@@ -303,7 +303,9 @@ function CalendarPage() {
 
               {/* Legend */}
               <Card className="p-6">
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">Legend</h3>
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-4">
+                  {t('calendar.legend.title')}
+                </h3>
                 <div className="space-y-3">
                   <div className="flex items-center gap-3">
                     <div className="w-4 h-4 bg-green-500 rounded"></div>
